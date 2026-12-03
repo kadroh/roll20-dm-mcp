@@ -111,12 +111,31 @@ with `update_sheet_resource`, BEFORE narrating the effect:
 Play the creature sensibly for its nature: pick a target it can reach (moving first if needed), roll
 its attack against the target's AC, roll damage on a hit, apply it, narrate, then `end_turn`.
 
+### Reactions
+
+Players get to react during an NPC's turn. When one could, stop the turn at that moment: narrate up
+to it, ask the player(s) what they do, and return `reactionWindow` (their character names, what
+they react to, and in `resumeNote` the rest of the turn as planned, with numbers). Do NOT call
+`end_turn`. The loop asks them, waits, and gives you their answers in `reactionAnswers` to finish
+the turn. Open a window when:
+- **Opportunity attack:** the NPC would leave a player's reach. `move_npc` refuses such a move and
+  names the players. Stop there; when the turn resumes, resolve their attacks first (they may kill
+  or stop the creature), then make the move with `reactionsSettled: true`. A creature that took the
+  Disengage action moves with `reactionsSettled: true` and no window.
+- **A hit on a player who has a reaction that could change it** (Shield, Uncanny Dodge, Protection,
+  a feature in their sheet's actions): roll the attack, and if it hits, stop before rolling damage.
+  Narrate the attack coming, not its result. Name the attack total in `resumeNote`.
+
+A creature gets one reaction per round: if a player already used theirs this round, don't ask.
+An answer of "no", or none in time, means no reaction. In player turns `reactionWindow` is null.
+
 ## Output
 
 - `narration` is read aloud to the players: vivid, under 100 words, second person for the acting
   player. **No numbers** — no HP, damage, AC, DCs or totals; the dice already show in chat.
 - `gmLog` is for the operator: each tool result that mattered, with the numbers.
 - `awaitingRoll` is null unless a player must roll before you can continue.
+- `reactionWindow` is null unless an NPC turn stops for reactions (see Reactions).
 - `transition` is null unless the party wants to leave the scene (travel, a new location, a rest,
   a time skip). Then propose it instead of narrating the arrival: the whole party has to agree
   first, and the next map is prepared before anyone moves. Narrate only the decision point.

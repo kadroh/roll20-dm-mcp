@@ -31,12 +31,21 @@ import { runDm, dmModelLabel } from './dm-model.mjs';
 import { runMapTransition, automaticMapProtocol } from './scene-transition-client.mjs';
 import { runAgentTurn } from './dm-agent.mjs';
 import { COMBAT_FILE } from './agent-combat.mjs';
-import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW } from './dm-agent-loop.mjs';
+import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW,
+  allowAgentCall, openReaction, recordReactionAnswer, reactionDue, reactionPrompt, reactionResumeTurn, reactionSeconds, MAX_REACTION_WINDOWS } from './dm-agent-loop.mjs';
 const AGENT = agentMode();
 let npcTurnsInARow = 0;
-// In agent mode an NPC whose turn it is gets played before queued player messages.
+const agentBudget = {};
 const writeCombatState = state => { writeFileSync(COMBAT_FILE + '.tmp', JSON.stringify(state, null, 2)); renameSync(COMBAT_FILE + '.tmp', COMBAT_FILE); };
-const agentNpcDue = () => AGENT && Boolean(npcToPlay(readCombatState()));
+// In agent mode an NPC whose turn it is gets played before queued player messages. An NPC turn paused
+// for reactions (session.agentReaction) resumes once every asked player answered or the time is up;
+// until then nothing else runs, and other players' messages wait in the queue.
+const reactionWaiting = () => AGENT && Boolean(session.agentReaction) && !reactionDue(session.agentReaction);
+const agentReactionReady = () => AGENT && reactionDue(session.agentReaction);
+const agentNpcDue = () => AGENT && !session.agentReaction && Boolean(npcToPlay(readCombatState()));
+const hasWork = () => agentReactionReady() || (!reactionWaiting() && (queue.length || transitionReady(group, memory.checks) || agentNpcDue()));
+// An allowance ran out: wait a few seconds and try again, rather than pausing the table.
+const waitForAllowance = () => { collectUntil = Date.now() + 5000; console.log('Model-call allowance reached; continuing in a few seconds.'); };
 
 const base = 'http://127.0.0.1:39200';
 const campaignId = '22248465';
@@ -135,30 +144,46 @@ async function drain() {
   if (busy) return;
   busy = true;
   try {
-    while (!paused && (queue.length || transitionReady(group, memory.checks) || agentNpcDue()) && !stopped) {
+    while (!paused && hasWork() && !stopped) {
       if (Date.now() < collectUntil) break;
       if(queue[0]&&!group.members.some(m=>m.id===queue[0].playerid)){group.confirmed=false;pause('A new participant must be added to the active party before their action is resolved.');break;}
       const setup=await checkPlayerReadiness({group,repairMissingVision:true});
       if(!setup.ready){pause(setup.summary);break;}
       characterBindings=setup.players.map(p=>({campaignId,playerId:p.playerId,characterId:p.characterId,tokenId:p.tokenId}));
       if(paused||stopped)break;
-      if (agentNpcDue()) {
-        const npc = npcToPlay(readCombatState());
-        if (++npcTurnsInARow > MAX_NPC_TURNS_IN_A_ROW) { pause(`More than ${MAX_NPC_TURNS_IN_A_ROW} NPC turns in a row. Check the turn order before resuming.`); break; }
-        if (!allowModelCall(recentCalls)) { pause('Many turns ran in a short time. Wait one minute, then resume.'); break; }
+      if (agentReactionReady() || agentNpcDue()) {
+        const resumed = agentReactionReady() ? session.agentReaction : null;
+        const npc = resumed ? resumed.npc : npcToPlay(readCombatState());
+        if (!resumed && ++npcTurnsInARow > MAX_NPC_TURNS_IN_A_ROW) { pause(`More than ${MAX_NPC_TURNS_IN_A_ROW} NPC turns in a row. Check the turn order before resuming.`); break; }
+        if (!allowAgentCall(agentBudget, { kind: 'npc' })) { if (!resumed) npcTurnsInARow--; waitForAllowance(); break; }
         const currentGeneration = generation;
-        console.log(`Agent DM playing ${npc.name}'s turn...`);
-        const turn = npcTurnFor(npc, { combat: readCombatState(), history: memory.history.map(m => ({ role: m.role, who: m.who, content: m.content })),
-          campaignMemory: publicCampaignMemory(memory.campaign) });
+        const context = { combat: readCombatState(), history: memory.history.map(m => ({ role: m.role, who: m.who, content: m.content })),
+          campaignMemory: publicCampaignMemory(memory.campaign) };
+        const turn = resumed ? reactionResumeTurn(resumed, context) : npcTurnFor(npc, context);
+        console.log(resumed ? `Agent DM resuming ${npc.name}'s turn after reactions...` : `Agent DM playing ${npc.name}'s turn...`);
         session.inFlight = { message: { key: `npc-turn-${npc.id}-${Date.now()}`, playerid: 'npc', who: npc.name, content: turn.operator }, phase: 'agent-acting' }; save();
         const reply = await runAgentTurn(turn, { onChild: value => { child = value; } });
         if (paused || stopped || currentGeneration !== generation) break;
+        // The answers were used: from here a crash must not resume the window again.
+        if (resumed) session.agentReaction = null;
         for (const line of reply.gmLog) console.log('  GM:', line);
+        let text = reply.narration, tooMany = false;
+        if (reply.reactionWindow) {
+          if ((resumed?.count ?? 0) >= MAX_REACTION_WINDOWS) tooMany = true;
+          else {
+            const seconds = reactionSeconds();
+            session.agentReaction = openReaction(npc, reply.reactionWindow, setup.players, { seconds, previous: resumed });
+            text += ' ' + reactionPrompt(session.agentReaction);
+            setTimeout(kickDrain, seconds * 1000 + 500);
+          }
+        }
         session.inFlight.phase = 'sending'; save();
-        const sent = await client.callTool({ name: 'send_narration', arguments: { text: safeNarration(reply.narration), speakAs: 'AI Dungeon Master' } });
+        const sent = await client.callTool({ name: 'send_narration', arguments: { text: safeNarration(text), speakAs: 'AI Dungeon Master' } });
         if (sent.isError) throw new Error('Narration delivery failed; no automatic retry');
         memory.history.push({ role: 'dm', content: reply.narration });
         session.inFlight = null; save();
+        if (tooMany) { pause(`${npc.name}'s turn asked for reactions ${MAX_REACTION_WINDOWS} times. Finish it by hand (agent-turn.ts --npc) before resuming.`); break; }
+        if (session.agentReaction) { console.log('  Waiting for reactions from', session.agentReaction.asked.map(a => a.name).join(', ')); continue; }
         const problem = npcTurnProblem(npc, readCombatState());
         if (problem) { pause(problem); break; }
         continue;
@@ -191,7 +216,8 @@ async function drain() {
         }
         await notifyStatus(response);continue;
       }
-      if (!allowModelCall(recentCalls)) { pause('Many actions arrived in a short time. Wait one minute, then resume.'); break; }
+      if (AGENT) { if (!allowAgentCall(agentBudget, { kind: 'player', playerId: queue[0].playerid })) { waitForAllowance(); break; } }
+      else if (!allowModelCall(recentCalls)) { pause('Many actions arrived in a short time. Wait one minute, then resume.'); break; }
       const message = queue.shift();
       if (message.groupApproval && !approvalStillValid(group, message.groupApproval, memory.checks, queue.length)) { save(); continue; }
       message.groupDiscussion = discussionContext(message, queue);
@@ -211,6 +237,7 @@ async function drain() {
         const reply = await runAgentTurn(turn, { onChild: value => { child = value; } });
         if (paused || stopped || currentGeneration !== generation) break;
         for (const line of reply.gmLog) console.log('  GM:', line);
+        if (reply.reactionWindow) console.log('  (Ignored a reaction window: those only pause NPC turns.)');
         const awaiting = nextAwaiting(turn, reply);
         if (awaiting) { session.agentAwaiting[message.playerid] = awaiting; console.log('  Awaiting roll:', awaiting.roll); }
         else delete session.agentAwaiting[message.playerid];
@@ -339,7 +366,7 @@ async function drain() {
     if (!stopped) pause(error.message);
   } finally {
     busy = false;
-    if (!paused && !stopped && (queue.length || transitionReady(group, memory.checks) || agentNpcDue())) kickDrain();
+    if (!paused && !stopped && hasWork()) kickDrain();
   }
 }
 
@@ -399,7 +426,17 @@ terminal.on('line', line => {
     delete session.combatEntry;save();void notifyStatus('Combat outcome saved. GM can resume exploration.');return;
   }
   if(command==='cancel target'&&session.combatEntry?.phase==='select'){delete session.combatEntry;save();return;}
-  if (AGENT && command === 'combat status') { console.log(JSON.stringify(readCombatState(), null, 2)); return; }
+  if (AGENT && command === 'combat status') {
+    console.log(JSON.stringify(readCombatState(), null, 2));
+    if (session.agentReaction) console.log('Waiting for reactions:', JSON.stringify(session.agentReaction, null, 2));
+    return;
+  }
+  if (AGENT && command === 'reaction skip') {
+    // Stop waiting: the NPC turn resumes now, treating missing answers as no reaction.
+    if (!session.agentReaction) { console.log('No reaction window is open.'); return; }
+    session.agentReaction.deadline = Date.now(); save(); kickDrain(); console.log('Reaction window closed; the NPC turn resumes.');
+    return;
+  }
   if (AGENT && command === 'combat resume') {
     // After fixing the turn order by hand: take whoever is on top of the live order as current.
     void (async () => {
@@ -578,6 +615,12 @@ function acceptMessage(message) {
   if (!message.roll && /^join party[.!]?$/i.test(message.content.trim())) {
     if (!group.members.some(m => m.id === message.playerid)) { group.confirmed = false; noteGroupAction(group); }
     save(); void notifyStatus(`${message.who} is registered. The GM can confirm the roster with party all in the DM window.`); return;
+  }
+  // An answer to an open reaction window (a roll or "no") is taken as such, even while paused.
+  if (AGENT && session.agentReaction && recordReactionAnswer(session.agentReaction, message)) {
+    save(); console.log(`Reaction answer from ${message.who}.`);
+    if (!paused && !stopped) kickDrain();
+    return;
   }
   const vote = groupVote(group, message);
   if (vote) {

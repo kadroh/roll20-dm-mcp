@@ -110,3 +110,63 @@ describe('NPC turns in the loop', () => {
     expect(loop).toContain("if (readCombatState().phase === 'uncertain')");
   });
 });
+
+import { allowAgentCall, openReaction, recordReactionAnswer, reactionDue, reactionResumeTurn, reactionPrompt } from '../scripts/dm-agent-loop.mjs';
+describe('model-call allowances', () => {
+  it('gives NPC turns their own allowance, apart from players', () => {
+    const budget: any = {};
+    for (let i = 0; i < 15; i++) expect(allowAgentCall(budget, { kind: 'npc' }, 1000)).toBe(true);
+    expect(allowAgentCall(budget, { kind: 'npc' }, 1000)).toBe(false);
+    expect(allowAgentCall(budget, { kind: 'player', playerId: 'a' }, 1000)).toBe(true);
+    expect(allowAgentCall(budget, { kind: 'npc' }, 61001)).toBe(true); // a minute later
+  });
+  it('limits each player and the party, and a refusal costs nothing', () => {
+    const budget: any = {};
+    for (let i = 0; i < 4; i++) expect(allowAgentCall(budget, { kind: 'player', playerId: 'a' }, 0)).toBe(true);
+    expect(allowAgentCall(budget, { kind: 'player', playerId: 'a' }, 0)).toBe(false);
+    expect(budget.players).toHaveLength(4);
+    for (const p of ['b', 'b', 'b', 'b', 'c', 'c', 'c', 'c']) expect(allowAgentCall(budget, { kind: 'player', playerId: p }, 0)).toBe(true);
+    expect(allowAgentCall(budget, { kind: 'player', playerId: 'd' }, 0)).toBe(false); // party of 12 used
+  });
+});
+
+describe('reaction windows', () => {
+  const npc = { id: 'b1', name: 'Bandit', kind: 'npc' };
+  const party = [{ characterName: 'Kekha', playerId: 'p1' }, { characterName: 'Test Hero', playerId: 'p2' }];
+  const open = (players: string[], now = 0) => openReaction(npc, { players, trigger: 'the bandit leaves Kekha\'s reach', resumeNote: 'then moves to (3,4) and attacks Test Hero' }, party, { now, seconds: 60 });
+  it('maps names to players and waits for each answer', () => {
+    const w = open(['kekha', 'Test Hero']);
+    expect(w.asked).toEqual([{ name: 'kekha', playerId: 'p1' }, { name: 'Test Hero', playerId: 'p2' }]);
+    expect(reactionDue(w, 1000)).toBe(false);
+    expect(recordReactionAnswer(w, { playerid: 'p3', content: 'hi' })).toBe(false);
+    expect(recordReactionAnswer(w, { playerid: 'p1', content: 'attack 15', roll: true })).toBe(true);
+    expect(recordReactionAnswer(w, { playerid: 'p1', content: 'again' })).toBe(false); // first answer counts
+    expect(reactionDue(w, 1000)).toBe(false);
+    recordReactionAnswer(w, { playerid: 'p2', content: 'no' });
+    expect(reactionDue(w, 1000)).toBe(true);
+    expect(w.answers).toEqual({ kekha: '(roll) attack 15', 'Test Hero': 'no' });
+  });
+  it('resumes when time is up, counting silence as no reaction', () => {
+    const w = open(['Kekha', 'Stranger']);
+    expect(reactionDue(w, 59999)).toBe(false);
+    expect(reactionDue(w, 60000)).toBe(true);
+    const turn = reactionResumeTurn(w, { combat: { phase: 'active' } });
+    expect(turn.reactionAnswers).toEqual({ Kekha: 'no answer in time: no reaction', Stranger: 'not a player at this table: no reaction' });
+    expect(turn.operator).toContain('expectedCurrent "b1"');
+    expect(turn.operator).toContain('then moves to (3,4)');
+    expect(reactionPrompt(w)).toBe('Reaction: Kekha, answer with your roll or say "no" within 60 seconds.');
+  });
+  it('is due at once when nobody named can answer, and counts repeat windows', () => {
+    const w = open(['Stranger']);
+    expect(reactionDue(w, 0)).toBe(true);
+    expect(openReaction(npc, { players: ['Kekha'], trigger: 't', resumeNote: 'r' }, party, { previous: w }).count).toBe(2);
+    expect(() => open([])).toThrow(/at least one/);
+  });
+  it('is wired into the loop: answers captured on arrival, waiting stops other work', () => {
+    const loop = readFileSync('scripts/dm-loop.mjs', 'utf8');
+    expect(loop.indexOf('recordReactionAnswer(session.agentReaction, message)')).toBeLessThan(loop.indexOf('const vote = groupVote(group, message)'));
+    expect(loop).toContain('while (!paused && hasWork() && !stopped)');
+    expect(loop).toContain('if (!paused && !stopped && hasWork()) kickDrain();');
+    expect(loop).toMatch(/const agentNpcDue = \(\) => AGENT && !session\.agentReaction/);
+  });
+});

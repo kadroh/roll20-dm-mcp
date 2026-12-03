@@ -81,16 +81,24 @@ server.tool('move_npc',
   {
     token: z.string().min(1).max(100).describe('Token id, or its exact name if unique'),
     path: z.array(z.object({ x: z.number().int().min(0).max(59), y: z.number().int().min(0).max(59) }).strict()).min(1).max(AGENT_MAX_CELLS),
+    reactionsSettled: z.boolean().optional().describe('true only when the players this path provokes already answered '
+      + 'their opportunity attack this turn (via reactionWindow), or the creature took the Disengage action'),
   },
-  async ({ token, path }) => {
+  async ({ token, path, reactionsSettled }) => {
     mkdirSync(JOURNALS, { recursive: true });
     const uncertain = readdirSync(JOURNALS).filter(f => f.endsWith('.json')).find(f => JSON.parse(readFileSync(join(JOURNALS, f), 'utf8')).status === 'pending');
     if (uncertain) return fail(`A previous move (${uncertain}) never confirmed. No more moves until the operator inspects it.`);
     let plan: any;
     try { plan = planAgentMove({ token, path }, await readState()); }
     catch (error) { return fail(`Move refused, nothing moved: ${(error as Error).message}`); }
+    if (plan.provokes.length && !reactionsSettled) {
+      const names = plan.provokes.map((p: any) => p.name).join(', ');
+      return fail(`Move refused, nothing moved: this path leaves the reach of ${names}, which provokes opportunity attacks. `
+        + `Take a path that stays in reach or never leaves it; or stop the turn here with reactionWindow (players: ${names}) `
+        + 'and move with reactionsSettled: true when the turn resumes; or, if the creature took the Disengage action, move with reactionsSettled: true.');
+    }
     const journalPath = join(JOURNALS, `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID().slice(0, 8)}.json`);
-    const journal = { request: { token, path }, plan, status: 'pending', createdAt: new Date().toISOString() };
+    const journal = { request: { token, path, reactionsSettled: Boolean(reactionsSettled) }, plan, status: 'pending', createdAt: new Date().toISOString() };
     writeFileSync(journalPath, JSON.stringify(journal, null, 2), { flag: 'wx' });
     try {
       // Recheck right before the write: the token must still be where the plan started.
@@ -102,7 +110,7 @@ server.tool('move_npc',
       await relayCommand({ action: 'setTokenProps', tokenId: plan.tokenId, props: { ...plan.after, lastmove: plan.lastmove } });
       const after = await rtGet<any>(`graphics/page/${plan.pageId}/${plan.tokenId}`);
       if (after?.left !== plan.after.left || after?.top !== plan.after.top) throw new Error('readback mismatch');
-      const result = { moved: plan.actor, to: { x: (after.left - 35) / 70, y: (after.top - 35) / 70 }, cells: path.length };
+      const result = { moved: plan.actor, to: { x: (after.left - 35) / 70, y: (after.top - 35) / 70 }, cells: path.length, ...(plan.provokes.length ? { leftReachOf: plan.provokes.map((p: any) => p.name) } : {}) };
       writeFileSync(journalPath, JSON.stringify({ ...journal, status: 'verified', result }, null, 2));
       return text(result);
     } catch (error) {

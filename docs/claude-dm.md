@@ -87,6 +87,30 @@ Live on the test campaign (2026-12-03): ambush (bandit revealed, initiative 18/1
 15 ft and hit, an out-of-turn action was refused, round 2 began on the bandit, the hero killed it and
 the agent ended the fight.
 
+### Reactions during NPC turns
+
+An NPC turn can stop where players may react. The agent returns `reactionWindow` (character names,
+the trigger, and a GM-only `resumeNote` with the rest of the turn) and does not end the turn. The
+loop appends "Reaction: <names>, answer with your roll or say "no" within N seconds", takes each named
+player's first message (roll or text) as their answer, even while paused, and resumes the same NPC
+turn with `reactionAnswers` once all answered or the time is up (`DM_REACTION_SECONDS`, default 60).
+Other players' messages wait in the queue meanwhile. At most 3 windows per NPC turn, then it pauses.
+DM window: `reaction skip` stops waiting; `combat status` shows an open window.
+
+`move_npc` enforces opportunity attacks: a path that leaves a player's 5-foot reach is refused, naming
+them, unless `reactionsSettled: true` (they already answered this turn, or the creature Disengaged).
+Manual runner: `agent-turn.ts --npc ["note"]` stops at a window and saves it; `--answers '{...}'` resumes.
+
+Live on the test campaign (2026-12-03): a wounded bandit next to Kekha first chose Disengage (no
+window, correctly); made to move and shoot instead, its move was refused, it opened a window for
+Kekha, and on resume resolved her missed opportunity attack, moved, shot and ended its turn.
+
+### Model-call allowances
+
+Agent mode replaces the shared 6-per-minute limit: NPC turns and reaction resumes have their own
+allowance (15 a minute), player messages 12 a minute for the party and 4 per player. Running out
+waits a few seconds and carries on instead of pausing the table. Classic mode is unchanged.
+
 ### Enemy stat blocks and sheet resources (roll20-dm-agent server)
 
 **Enemies without a sheet** carry a checked stat block on the token, as the named value `stats`

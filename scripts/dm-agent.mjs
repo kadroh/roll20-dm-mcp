@@ -43,7 +43,7 @@ const qualified = (name, server = SERVER) => `mcp__${server}__${name}`;
 export const allowedToolNames = () => [...AGENT_TOOLS.map(n => qualified(n)), ...LOCAL_TOOLS.map(n => qualified(n, LOCAL_SERVER))];
 
 export const agentSchema = Object.freeze({
-  type: 'object', additionalProperties: false, required: ['narration', 'gmLog', 'awaitingRoll', 'transition'],
+  type: 'object', additionalProperties: false, required: ['narration', 'gmLog', 'awaitingRoll', 'transition', 'reactionWindow'],
   properties: {
     // Same shape as the classic reply's transition, so group voting and map preparation are unchanged.
     transition: {
@@ -62,6 +62,17 @@ export const agentSchema = Object.freeze({
       anyOf: [{ type: 'null' }, {
         type: 'object', additionalProperties: false, required: ['player', 'roll', 'reason'],
         properties: { player: { type: 'string' }, roll: { type: 'string' }, reason: { type: 'string' } },
+      }],
+    },
+    // NPC turns only: stop the turn where players may react; the loop asks them and resumes the turn.
+    reactionWindow: {
+      anyOf: [{ type: 'null' }, {
+        type: 'object', additionalProperties: false, required: ['players', 'trigger', 'resumeNote'],
+        properties: {
+          players: { type: 'array', items: { type: 'string' }, minItems: 1, maxItems: 6, description: 'Character names of the players who may react' },
+          trigger: { type: 'string', description: 'What they react to, e.g. "the bandit leaves Kekha\'s reach"' },
+          resumeNote: { type: 'string', description: 'GM-only: the rest of this turn as planned, with numbers (path, attack...)' },
+        },
       }],
     },
   },

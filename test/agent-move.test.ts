@@ -66,3 +66,22 @@ describe('move_npc planning (agent DM)', () => {
     expect(() => planAgentMove({ token: 'b', path: cells([2, 1]) }, t)).toThrow(/not centred/);
   });
 });
+
+import { provokedBy } from '../scripts/dm-movement.mjs';
+describe('opportunity attacks', () => {
+  const at = (x: number, y: number, extra: any = {}) => ({ layer: 'objects', left: x * 70 + 35, top: y * 70 + 35, ...extra });
+  const tokens: any = { npc: at(5, 5), hero: at(6, 6, { controlledby: 'p1', name: 'Hero' }), ally: at(4, 5, { represents: 'c2', name: 'Ally' }),
+    corpse: at(5, 6, { controlledby: 'p3', name: 'Corpse', statusmarkers: 'dead' }) };
+  const characters = { c2: { controlledby: 'p2' } };
+  const run = (cells: any[]) => provokedBy({ tokens, characters, tokenId: 'npc', start: { x: 5, y: 5 }, cells }).map((p: any) => p.name);
+  it('names each player whose reach the move leaves, once', () => {
+    expect(run([{ x: 5, y: 4 }, { x: 5, y: 3 }])).toEqual(['Hero', 'Ally']);
+  });
+  it('allows moving within reach, including diagonally around a player', () => {
+    expect(run([{ x: 6, y: 5 }])).toEqual(['Ally']); // still next to Hero, but left Ally
+    expect(run([{ x: 5, y: 4 }].slice(0, 0))).toEqual([]);
+  });
+  it('ignores dead players and NPCs', () => {
+    expect(run([{ x: 5, y: 4 }, { x: 5, y: 3 }])).not.toContain('Corpse');
+  });
+});

@@ -47,6 +47,6 @@ describe('agent DM guardrails', () => {
     expect(parseAgentResult(ok).usage.turns).toBe(5);
     expect(() => parseAgentResult(JSON.stringify({ subtype: 'error_max_turns', is_error: true }))).toThrow();
     expect(() => parseAgentResult(JSON.stringify({ subtype: 'success', structured_output: { gmLog: [] } }))).toThrow(/narration/);
-    expect(agentSchema.required).toEqual(['narration', 'gmLog', 'awaitingRoll', 'transition']);
+    expect(agentSchema.required).toEqual(['narration', 'gmLog', 'awaitingRoll', 'transition', 'reactionWindow']);
   });
 });

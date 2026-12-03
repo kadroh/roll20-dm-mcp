@@ -69,7 +69,26 @@ export function planAgentMove(request, state) {
   const path = checkPath({ map, publication, tokens, walls, tokenId, start, cells: request.path });
   return { tokenId, pageId: publication.pageId, actor: String(token.name ?? tokenId).slice(0, 100), represents: token.represents || '',
     before: { left: token.left, top: token.top }, after: path.at(-1),
-    lastmove: [{ left: token.left, top: token.top }, ...path.slice(0, -1)].flatMap(p => [p.left, p.top]).join(',') };
+    lastmove: [{ left: token.left, top: token.top }, ...path.slice(0, -1)].flatMap(p => [p.left, p.top]).join(','),
+    provokes: provokedBy({ tokens, characters, tokenId, start, cells: request.path }) };
+}
+
+// Player tokens whose 5-foot reach (the 8 squares around them) a move leaves: each could make an
+// opportunity attack. Dead-marked tokens can't. Reach weapons and Disengage are the agent's to judge.
+export function provokedBy({ tokens, characters = {}, tokenId, start, cells }) {
+  const players = Object.entries(tokens).filter(([id, t]) => id !== tokenId && t?.layer === 'objects'
+    && (t.controlledby || (t.represents && characters[t.represents]?.controlledby))
+    && !String(t.statusmarkers ?? '').toLowerCase().includes('dead')
+    && Number.isFinite(t.left) && Number.isFinite(t.top))
+    .map(([id, t]) => ({ id, name: String(t.name ?? id).slice(0, 100), x: (t.left - 35) / 70, y: (t.top - 35) / 70 }));
+  const inReach = (cell, p) => Math.max(Math.abs(cell.x - p.x), Math.abs(cell.y - p.y)) <= 1;
+  const found = new Map();
+  let from = start;
+  for (const to of cells) {
+    for (const p of players) if (inReach(from, p) && !inReach(to, p) && !found.has(p.id)) found.set(p.id, { id: p.id, name: p.name });
+    from = to;
+  }
+  return [...found.values()];
 }
 
 // Persist intent before sending; an uncertain write must never be automatically retried.

@@ -59,3 +59,65 @@ export function nextAwaiting(turn, reply) {
   if (!reply?.awaitingRoll) return null;
   return { action: turn.message, roll: String(reply.awaitingRoll.roll).slice(0, 200), reason: String(reply.awaitingRoll.reason ?? '').slice(0, 300) };
 }
+
+// ---- Model-call allowances (agent mode) -------------------------------------------------------
+// NPC turns (and reaction resumes) have their own allowance, so a big fight never starves the
+// players; player messages are limited per party and per player, so five initiative rolls at once
+// don't stall the table. A refusal means "wait", not "pause": the caller retries shortly.
+export const AGENT_LIMITS = Object.freeze({ npcPerMinute: 15, playersPerMinute: 12, perPlayerPerMinute: 4 });
+export function allowAgentCall(budget, { kind, playerId = '' }, now = Date.now(), limits = AGENT_LIMITS) {
+  const recent = list => { while (list.length && list[0] <= now - 60000) list.shift(); return list; };
+  budget.npc ??= []; budget.players ??= []; budget.byPlayer ??= {};
+  if (kind === 'npc') {
+    if (recent(budget.npc).length >= limits.npcPerMinute) return false;
+    budget.npc.push(now); return true;
+  }
+  const mine = recent(budget.byPlayer[playerId] ??= []);
+  if (recent(budget.players).length >= limits.playersPerMinute || mine.length >= limits.perPlayerPerMinute) return false;
+  budget.players.push(now); mine.push(now); return true;
+}
+
+// ---- Reactions during NPC turns ---------------------------------------------------------------
+// The agent stops an NPC turn at the moment a player could react (an opportunity attack, Shield...)
+// and returns reactionWindow. The loop asks those players, takes the first message from each as the
+// answer (a roll or "no"), and resumes the same NPC turn once all answered or the time is up.
+export const MAX_REACTION_WINDOWS = 3;
+export const reactionSeconds = (env = process.env) => {
+  const n = Number(env.DM_REACTION_SECONDS ?? 60);
+  return Number.isInteger(n) && n >= 10 && n <= 600 ? n : 60;
+};
+
+// players: [{ characterName, playerId }] of the confirmed party. A name with no player can't answer.
+export function openReaction(npc, window, players, { now = Date.now(), seconds = 60, previous = null } = {}) {
+  const names = [...new Set((window.players ?? []).map(n => String(n).trim().slice(0, 100)).filter(Boolean))].slice(0, 6);
+  if (!names.length) throw new Error('A reaction window must name at least one player character');
+  const asked = names.map(name => ({ name, playerId: players.find(p => p.characterName?.trim().toLowerCase() === name.toLowerCase())?.playerId ?? null }));
+  return { npc: { id: npc.id, name: npc.name, kind: 'npc' }, trigger: String(window.trigger ?? '').slice(0, 300),
+    resumeNote: String(window.resumeNote ?? '').slice(0, 600), asked, answers: {},
+    openedAt: now, deadline: now + seconds * 1000, count: (previous?.count ?? 0) + 1 };
+}
+
+// True when the message answered the open window (and is recorded), false when it isn't an answer.
+export function recordReactionAnswer(pending, message) {
+  const who = pending?.asked.find(a => a.playerId && a.playerId === message.playerid);
+  if (!who || pending.answers[who.name] !== undefined) return false;
+  pending.answers[who.name] = `${message.roll ? '(roll) ' : ''}${String(message.content).slice(0, 500)}`;
+  return true;
+}
+
+export const reactionDue = (pending, now = Date.now()) => Boolean(pending)
+  && (now >= pending.deadline || pending.asked.every(a => !a.playerId || pending.answers[a.name] !== undefined));
+
+export const reactionPrompt = pending =>
+  `Reaction: ${pending.asked.filter(a => a.playerId).map(a => a.name).join(', ')}, answer with your roll or say "no" within ${Math.round((pending.deadline - pending.openedAt) / 1000)} seconds.`;
+
+export function reactionResumeTurn(pending, { combat, history = [], campaignMemory = [] } = {}) {
+  const reactionAnswers = Object.fromEntries(pending.asked.map(a => [a.name, pending.answers[a.name]
+    ?? (a.playerId ? 'no answer in time: no reaction' : 'not a player at this table: no reaction')]));
+  return {
+    operator: `Resume ${pending.npc.name}'s turn (token ${pending.npc.id}). You paused it for reactions at: ${pending.trigger}. `
+      + `Your note on the rest of the turn: ${pending.resumeNote}. Resolve the reactions in reactionAnswers first (a roll there is `
+      + `the player's own; "no" or no answer means no reaction), then finish the turn and call end_turn with expectedCurrent "${pending.npc.id}".`,
+    reactionAnswers, combat, recentPublicHistory: history.slice(-12), campaignMemory,
+  };
+}
