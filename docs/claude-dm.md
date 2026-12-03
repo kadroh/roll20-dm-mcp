@@ -22,9 +22,9 @@ Each call writes `data/dm-poc/claude-runner/last-usage.json`. Its `costUSD`-styl
 
 ## Claude API
 
-This backend uses `messages.parse` with `jsonSchemaOutputFormat(replySchema)`. The SDK removes schema keywords the API doesn't support (`maxLength`, `minimum`, `maximum`) before sending and checks them on the parsed reply; `composeCheck` checks them again. The instructions are sent as a cached system block, with the per-turn game state in the user message. SDK retries are off and the timeout is 90 seconds. A refusal or `max_tokens` stop reason pauses the loop. Usage, including cache reads, is written to `data/dm-poc/claude-api-runner/last-usage.json`.
+This backend uses `beta.messages.parse` with `jsonSchemaOutputFormat(replySchema)`. The SDK removes schema keywords the API doesn't support (`maxLength`, `minimum`, `maximum`) before sending and checks them on the parsed reply; `composeCheck` checks them again. The instructions are sent as a cached system block, with the per-turn game state in the user message. SDK retries are off and the timeout is 90 seconds. A refusal or `max_tokens` stop reason pauses the loop. Usage, including cache reads, is written to `data/dm-poc/claude-api-runner/last-usage.json`.
 
-The installed SDK (0.98) predates the server-side refusal `fallbacks` parameter, so it isn't enabled. A refusal pauses the loop instead.
+Server-side refusal fallback is on (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). If the model declines a turn, the API re-runs it on a fallback model inside the same call, and `fallbackUsed` in `last-usage.json` records that. Only a refusal from the whole chain pauses the loop. The SDK is 1.x, which sends API version `2026-10-21`.
 
 ## Model and effort
 

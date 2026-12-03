@@ -105,15 +105,20 @@ export async function runClaudeApiDm({ instructions, context, schema, onChild = 
   const controller = new AbortController();
   onChild({ kill: () => controller.abort() });
   try {
-    const response = await apiClient.messages.parse({
+    // Server-side fallback: if the model declines a turn, the API re-runs it on a fallback model chosen
+    // by refusal category, inside the same call. Only a refusal from the whole chain reaches us.
+    const response = await apiClient.beta.messages.parse({
       model: claudeApiModel(),
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
       max_tokens: 16000,
       // Stable instructions first and cached; the per-turn game state goes in the user message.
       system: [{ type: 'text', text: instructions + instructionSuffix, cache_control: { type: 'ephemeral' } }],
       messages: [{ role: 'user', content: JSON.stringify(compactContext(context)) }],
       output_config: { effort: claudeEffort(), format: jsonSchemaOutputFormat(schema) },
     }, { signal: controller.signal });
-    writeFileSync(join(logDir, 'last-usage.json'), JSON.stringify({ backend: 'claude-api', model: response.model, stopReason: response.stop_reason, ...response.usage }));
+    const fallbackUsed = (response.usage.iterations ?? []).some(entry => entry.type === 'fallback_message');
+    writeFileSync(join(logDir, 'last-usage.json'), JSON.stringify({ backend: 'claude-api', model: response.model, fallbackUsed, stopReason: response.stop_reason, ...response.usage }));
     if (response.stop_reason === 'refusal') throw new Error('Claude declined this turn; paused without retrying');
     if (response.stop_reason === 'max_tokens') throw new Error('Claude response hit its length limit; paused without retrying');
     if (!response.parsed_output) throw new Error('Claude did not return a valid structured DM response');
