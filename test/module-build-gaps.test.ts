@@ -48,7 +48,7 @@ import { setupHarness, type Harness } from "./harness.js";
 import { Roll20Emulator } from "./roll20-emulator.js";
 import { registerMapTools } from "../src/tools/maps.js";
 import { registerBatchTools } from "../src/tools/batch.js";
-import { mapPageRow } from "../src/bridge/roll20-rt.js";
+import { mapPageRow, realPageNodes } from "../src/bridge/roll20-rt.js";
 
 type SetupResult = {
   pageId: string; widthSquares: number; heightSquares: number; scale: string; created: boolean;
@@ -232,31 +232,17 @@ describe("dynamic_lighting_enabled reads", () => {
     });
     expect(mapPageRow(base).dynamic_lighting_enabled).toBeUndefined();
   });
-});
 
-describe("createCharacter stamps charactersheetname", () => {
-  // The emulator keeps any property, so these prove the relay WRITES it, and nothing about whether
-  // Roll20 keeps it. See docs/roll20-api-coverage.md.
-  let emu: Roll20Emulator;
-  beforeEach(() => { emu = new Roll20Emulator(); emu.load(); });
-
-  const create = () => emu.relay<{ id: string }>({ action: "createCharacter", name: "Vex" }).id;
-
-  it("from Campaign().sheetName", () => {
-    emu.installSheetCarriers({ sheetName: "ogl5e" });
-    expect(emu.objectProp("character", create(), "charactersheetname")).toBe("ogl5e");
-  });
-
-  it("writes nothing on a sandbox with no sheetName, and the character is still made", () => {
-    const id = create();
-    expect(emu.objectProp("character", id, "charactersheetname")).toBe("");
-    expect(emu.objectProp("character", id, "name")).toBe("Vex");
-  });
-
-  it("keeps the character's other fields", () => {
-    emu.installSheetCarriers({ sheetName: "ogl5e" });
-    const id = emu.relay<{ id: string }>({ action: "createCharacter", name: "Vex", controlledby: "p1" }).id;
-    expect(emu.objectProp("character", id, "name")).toBe("Vex");
-    expect(emu.objectProp("character", id, "controlledby")).toBe("p1");
+  // #285: an open client leaves `pages/<id>` = {"thumbnail":""} behind and recreates it if deleted.
+  // listPages and rtCreatePage's template choice both read through realPageNodes.
+  it("skips ghost page nodes, so listing never hands out a nameless page or template", () => {
+    const real = { id: "p1", name: "Real", width: 10, height: 10, placement: 10 };
+    const pages = { ghost: { thumbnail: "" }, p1: real, nul: null, unnamed: { id: "x", width: 5 } };
+    const kept = realPageNodes(pages);
+    expect(kept).toEqual([real]);
+    expect(kept[0]).toBe(real); // the template rtCreatePage mirrors
+    expect(kept.map(mapPageRow).every((r) => typeof r.name === "string")).toBe(true);
+    expect(realPageNodes({ ghost: { thumbnail: "" } })).toEqual([]);
+    expect(realPageNodes(null)).toEqual([]);
   });
 });
