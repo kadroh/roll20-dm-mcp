@@ -65,16 +65,21 @@ export function renderMap(map, { gm = false, cell = 70 } = {}) {
     if (tile === '#' || tile === '=') parts.push(`<path d="M${left} ${top + cell / 2}h${cell}" stroke="#272a2b" stroke-opacity=".4"/>`);
     if (tile === 'O') parts.push(`<rect x="${left + 7}" y="${top + 7}" width="${cell - 14}" height="${cell - 14}" rx="5" fill="#806648" stroke="#42382a" stroke-width="3"/>`);
   }));
-  if (gm) {
-    const mark = (point, label, color) => {
-      const x = (point.x + .5) * cell, y = (point.y + .5) * cell;
-      parts.push(`<circle cx="${x}" cy="${y}" r="${cell * .32}" fill="${color}" stroke="white" stroke-width="2"/><text x="${x}" y="${y + 5}" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">${escape(label)}</text>`);
-    };
-    map.landmarks.forEach((point, index) => mark(point, index + 1, '#353d49'));
-    map.spawns.forEach((point, index) => mark(point, `${point.side[0].toUpperCase()}${index + 1}`, point.side === 'enemy' ? '#9e4444' : '#286c62'));
-  }
+  if (gm) parts.push(...gmMarkers(map, cell));
   parts.push('</svg>');
   return parts.join('\n');
+}
+
+// Numbered landmarks and spawn points for GM-only previews (never on the players' image).
+export function gmMarkers(map, cell = 70) {
+  const out = [];
+  const mark = (point, label, color) => {
+    const x = (point.x + .5) * cell, y = (point.y + .5) * cell;
+    out.push(`<circle cx="${x}" cy="${y}" r="${cell * .32}" fill="${color}" stroke="white" stroke-width="2"/><text x="${x}" y="${y + 5}" text-anchor="middle" fill="white" font-family="sans-serif" font-size="16">${escape(label)}</text>`);
+  };
+  map.landmarks.forEach((point, index) => mark(point, index + 1, '#353d49'));
+  map.spawns.forEach((point, index) => mark(point, `${point.side[0].toUpperCase()}${index + 1}`, point.side === 'enemy' ? '#9e4444' : '#286c62'));
+  return out;
 }
 
 export function placementPlan(map) {

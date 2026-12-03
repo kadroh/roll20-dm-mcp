@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { validateMap, renderMap, placementPlan } from './map-builder.mjs';
+import { validateMap, placementPlan } from './map-builder.mjs';
+import { renderPlayerMap } from './map-art.mjs';
 import { layoutSchema } from './map-layout-schema.mjs';
 import { compileWalls, fogSettings, renderWallPreview } from './map-visibility.mjs';
 
@@ -64,7 +65,7 @@ export async function saveMapRequest(request, eventKey, outputRoot, recentLayout
   writeFileSync(join(folder, 'placement-plan.json'), JSON.stringify(placementPlan(map), null, 2));
   writeFileSync(join(folder, 'visibility-plan.json'), JSON.stringify({ walls: compileWalls(map), fogSettings, playerViewTestRequired: true }, null, 2));
   for (const [name, gm] of [['player-map', false], ['gm-preview', true]]) {
-    const svg = renderMap(map, { gm });
+    const svg = await renderPlayerMap(map, { gm });
     writeFileSync(join(folder, `${name}.svg`), svg);
     await sharp(Buffer.from(svg)).png().toFile(join(folder, `${name}.png`));
   }

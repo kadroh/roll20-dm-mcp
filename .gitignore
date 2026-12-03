@@ -44,3 +44,8 @@ __pycache__/
 
 # Local operator workspace: launchers, map bundles, test notes (campaign-specific)
 outputs/
+
+# CC0 map textures (sources in assets/textures/manifest.json).
+!assets/textures/*.jpg
+# Asset packs you download yourself whose licences forbid redistribution (e.g. Forgotten Adventures).
+assets/local/

@@ -1,0 +1,53 @@
+{
+  "about": "Map-art textures. Every file here must be CC0 or otherwise free to redistribute: this repository is public. Packs with other licences go in assets/local/ (gitignored).",
+  "textures": {
+    "grass": {
+      "file": "Grass004.jpg",
+      "source": "https://ambientcg.com/view?id=Grass004",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "grassPatch": {
+      "file": "Ground037.jpg",
+      "source": "https://ambientcg.com/view?id=Ground037",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "dirt": {
+      "file": "Ground103.jpg",
+      "source": "https://ambientcg.com/view?id=Ground103",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "rubble": {
+      "file": "Ground108.jpg",
+      "source": "https://ambientcg.com/view?id=Ground108",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "floor": {
+      "file": "Planks037A.jpg",
+      "source": "https://ambientcg.com/view?id=Planks037A",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "boards": {
+      "file": "Planks023A.jpg",
+      "source": "https://ambientcg.com/view?id=Planks023A",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "stone": {
+      "file": "Rock030.jpg",
+      "source": "https://ambientcg.com/view?id=Rock030",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "boulder": {
+      "file": "Rock063.jpg",
+      "source": "https://ambientcg.com/view?id=Rock063",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    }
+  }
+}
