@@ -12,7 +12,7 @@ const map={version:1,name:'Drowsy Lantern - The Courier Mystery',feetPerCell:5,r
  spawns:[{id:'test-hero',side:'player',x:9,y:11},{id:'marta',side:'npc',x:14,y:4},{id:'hooded-woman',side:'npc',x:10,y:12},{id:'farmer',side:'npc',x:4,y:5},{id:'dog',side:'npc',x:4,y:6}],
  landmarks:[{label:'Rain-soaked doorway',x:11,y:12},{label:'Cut satchel and courier cloak',x:8,y:12},{label:'Hearth',x:3,y:5},{label:'Bar',x:13,y:6}]};
 validateMap(map);
-const dir=resolve('../../outputs/adventure-maps/drowsy-lantern'); mkdirSync(dir,{recursive:true});
+const dir=resolve('outputs/adventure-maps/drowsy-lantern'); mkdirSync(dir,{recursive:true});
 let svg=renderMap(map);
 const details=[];
 for(let y=3;y<13;y++) for(let x=3;x<17;x++) if(rows[y][x]==='f') details.push(`<path d="M${x*70+4} ${y*70+24}h62 M${x*70+4} ${y*70+48}h62" stroke="#67543d" opacity=".25"/>`);

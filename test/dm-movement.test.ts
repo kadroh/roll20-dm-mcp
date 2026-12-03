@@ -6,7 +6,7 @@ function fixture() {
   const map = { version: 1, name: 'Inn', feetPerCell: 5, rows: ['#####','#fff#','#fOf#','#fff#','##+##'], entry: { x: 2, y: 4 },
     spawns: [{ id: 'npc', side: 'npc', x: 1, y: 1 }, { id: 'hero', side: 'player', x: 3, y: 3 }], landmarks: [] };
   const walls = compileWalls(map).map((w, i) => ({ id: String(i), barrierType: 'wall', points: [[w.x1, w.y1], [w.x2, w.y2]] }));
-  const publication = { verified: true, pageId: 'p', wallIds: walls.map(w => w.id), stagedTokens: { npc: 'n', hero: 'h' } };
+  const publication = { verified: true, pageId: 'p', wallStyle: 'centerline', wallIds: walls.map(w => w.id), stagedTokens: { npc: 'n', hero: 'h' } };
   const tokens: any = { n: { layer: 'objects', left: 105, top: 105, width: 70, height: 70 }, h: { layer: 'objects', left: 245, top: 245, width: 70, height: 70 } };
   const scene = { available: true, pageId: 'p', actors: [{ actor: 'npc', x: 1, y: 1 }, { actor: 'hero', x: 3, y: 3 }] };
   return { state: { map, publication, tokens, walls, campaign: { playerpageid: 'p' } as any }, scene, request: { actor: 'npc', path: [{ x: 2, y: 1 }] } };

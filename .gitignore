@@ -41,3 +41,6 @@ training/data/
 training/__pycache__/
 __pycache__/
 
+
+# Local operator workspace: launchers, map bundles, test notes (campaign-specific)
+outputs/

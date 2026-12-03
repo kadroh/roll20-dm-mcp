@@ -1,8 +1,22 @@
 import { validateMap, renderMap } from './map-builder.mjs';
 export const fogSettings = Object.freeze({ dynamic_lighting_enabled: true, daylight_mode_enabled: false, explorer_mode: 'off', lightrestrictmove: true, lightupdatedrop: true });
-export function compileWalls(map) {
+// How lighting walls sit on `#` tiles. A publication records the style it was built with, because
+// the live walls are later re-verified against compileWalls(map, style) before NPC moves and combat.
+//   centerline (current): walls run through the middle of wall tiles, so a viewer sees the half of
+//     the wall art facing them (the outside of a building from the street, the inside from the room).
+//   outline (legacy, before 2026-12-03): walls trace every face of every wall tile. That boxes each
+//     tile in, so the wall art itself is never visible from anywhere.
+export const WALL_STYLE = 'centerline';
+export const WALL_STYLES = Object.freeze(['centerline', 'outline']);
+// Publications without a recorded style predate centerline walls and were built as outlines.
+export const publicationWallStyle = publication => publication?.wallStyle ?? 'outline';
+export const wallsFor = (map, publication) => compileWalls(map, publicationWallStyle(publication));
+
+export function compileWalls(map, style = WALL_STYLE) {
+  if (!WALL_STYLES.includes(style)) throw new Error(`Unknown wall style "${style}"`);
   const { width, height } = validateMap(map), groups = new Map();
   const solid = (x, y) => map.rows[y]?.[x] === '#';
+  // Units are half-cells (35 px), so tile centres and tile edges share one integer grid.
   const edge = (axis, fixed, start, end) => {
     const key = `${axis}:${fixed}`;
     if (!groups.has(key)) groups.set(key, []);
@@ -10,14 +24,31 @@ export function compileWalls(map) {
   };
   for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
     if (!solid(x, y)) continue;
-    if (!solid(x, y - 1)) edge('h', y, x, x + 1);
-    if (!solid(x, y + 1)) edge('h', y + 1, x, x + 1);
-    if (!solid(x - 1, y)) edge('v', x, y, y + 1);
-    if (!solid(x + 1, y)) edge('v', x + 1, y, y + 1);
+    const L = solid(x - 1, y), R = solid(x + 1, y), U = solid(x, y - 1), D = solid(x, y + 1);
+    if (style === 'outline' || (!L && !R && !U && !D)) {
+      // Legacy outline, and a lone pillar in either style: trace the faces that touch open ground.
+      if (!U) edge('h', 2 * y, 2 * x, 2 * x + 2);
+      if (!D) edge('h', 2 * y + 2, 2 * x, 2 * x + 2);
+      if (!L) edge('v', 2 * x, 2 * y, 2 * y + 2);
+      if (!R) edge('v', 2 * x + 2, 2 * y, 2 * y + 2);
+      continue;
+    }
+    const spansH = (cx, cy) => solid(cx - 1, cy) && solid(cx + 1, cy);
+    const spansV = (cx, cy) => solid(cx, cy - 1) && solid(cx, cy + 1);
+    // Each line covers the whole tile, so it meets its neighbours' lines and seals the wall art next
+    // to a doorway or at a run's end. In a band two or more tiles thick, the cross-band rungs between
+    // the parallel lines are skipped where both sides continue the band; ends and junctions keep theirs.
+    const bandRungV = L && R && (!U || spansH(x, y - 1)) && (!D || spansH(x, y + 1));
+    const bandRungH = U && D && (!L || spansV(x - 1, y)) && (!R || spansV(x + 1, y));
+    // A doorway beside a wall tile also gets a line, so the opening stays exactly one tile wide even
+    // where the wall itself runs the other way (e.g. a door at the foot of a vertical wall).
+    const door = (cx, cy) => map.rows[cy]?.[cx] === '+';
+    if ((L || R || door(x - 1, y) || door(x + 1, y)) && !bandRungH) edge('h', 2 * y + 1, 2 * x, 2 * x + 2);
+    if ((U || D || door(x, y - 1) || door(x, y + 1)) && !bandRungV) edge('v', 2 * x + 1, 2 * y, 2 * y + 2);
   }
   const walls = [];
   for (const [key, intervals] of groups) {
-    const [axis, rawFixed] = key.split(':'), fixed = Number(rawFixed) * 70;
+    const [axis, rawFixed] = key.split(':'), fixed = Number(rawFixed) * 35;
     intervals.sort((a, b) => a[0] - b[0]);
     const merged = [];
     for (const interval of intervals) {
@@ -26,8 +57,8 @@ export function compileWalls(map) {
       else merged.push([...interval]);
     }
     for (const [start, end] of merged) walls.push(axis === 'h'
-      ? { x1: start * 70, y1: fixed, x2: end * 70, y2: fixed }
-      : { x1: fixed, y1: start * 70, x2: fixed, y2: end * 70 });
+      ? { x1: start * 35, y1: fixed, x2: end * 35, y2: fixed }
+      : { x1: fixed, y1: start * 35, x2: fixed, y2: end * 35 });
   }
   if (walls.length > 400) throw new Error('Layout has too many lighting walls; simplify it');
   return walls;

@@ -266,7 +266,7 @@ async function drain() {
       if(activatedMap){const setup=await checkPlayerReadiness({group,repairMissingVision:true});if(!setup.ready)pause(setup.summary);}
       if (reply.structured.mapRequest && !activatedMap) {
         try {
-          const proposal = await saveMapRequest(reply.structured.mapRequest, message.key, resolve('../../outputs/dm-map-proposals'), memory.mapLayouts ?? []);
+          const proposal = await saveMapRequest(reply.structured.mapRequest, message.key, resolve('outputs/dm-map-proposals'), memory.mapLayouts ?? []);
           memory.mapLayouts = [...(memory.mapLayouts ?? []), { rows: proposal.rows }].slice(-10);
           save();
           console.log('Local map preview ready:', proposal.folder);

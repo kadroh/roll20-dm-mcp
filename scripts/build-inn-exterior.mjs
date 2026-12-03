@@ -15,7 +15,7 @@ const map = { version: 1, name: 'Outside the Drowsy Lantern', feetPerCell: 5, ro
   entry: { x: 8, y: 10 }, spawns: [{ id: 'test-hero', side: 'player', x: 8, y: 11 }, { id: 'tobins-bay-mare', side: 'npc', x: 21, y: 7 }],
   landmarks: [{ label: 'Drowsy Lantern doorway', x: 8, y: 10 }, { label: 'North road to Greywater Mill', x: 15, y: 1 },
     { label: 'Stable eaves and tethered mare', x: 21, y: 8 }, { label: 'Rain-soaked courtyard', x: 12, y: 12 }] };
-mkdirSync(resolve('../../outputs'), { recursive: true });
-writeFileSync(resolve('../../outputs/inn-exterior-map-request.json'), JSON.stringify({ layout: map }, null, 2));
-const result = await saveMapRequest({ layout: map }, 'inn-exterior-preview', resolve('../../outputs/dm-map-proposals'));
-console.log(JSON.stringify({ preview: result.folder, request: resolve('../../outputs/inn-exterior-map-request.json') }));
+mkdirSync(resolve('outputs'), { recursive: true });
+writeFileSync(resolve('outputs/inn-exterior-map-request.json'), JSON.stringify({ layout: map }, null, 2));
+const result = await saveMapRequest({ layout: map }, 'inn-exterior-preview', resolve('outputs/dm-map-proposals'));
+console.log(JSON.stringify({ preview: result.folder, request: resolve('outputs/inn-exterior-map-request.json') }));

@@ -12,7 +12,7 @@ import { loadActiveScene, sceneFiles } from './active-scene.mjs';
 import { saveMapRequest } from './dm-map-requests.mjs';
 import { bindTransitionParty, transitionMap, copiedPlayerProps, activateTransition } from './scene-transition.mjs';
 import { approvalStillValid } from './group-consent.mjs';
-import { verifyWalls, compileWalls } from './map-visibility.mjs';
+import { verifyWalls, wallsFor } from './map-visibility.mjs';
 
 const timer = setTimeout(() => process.exit(2), 180000);
 let stage = 'preflight';
@@ -60,7 +60,7 @@ try {
       const credential = JSON.parse(readFileSync(dataPath('roll20-upload-cache.json'), 'utf8'));
       if (!credential.cookies || !Object.keys(credential.cookies).length || !Number.isFinite(credential.harvestedAt) || Date.now() - credential.harvestedAt >= 8 * 60 * 60_000) throw new Error();
       stage = 'local map preparation';
-      const proposal = await saveMapRequest({ layout: map }, command.eventKey, resolve('../../outputs/dm-map-proposals'));
+      const proposal = await saveMapRequest({ layout: map }, command.eventKey, resolve('outputs/dm-map-proposals'));
       mkdirSync(files.bundle, { recursive: true });
       for (const filename of readdirSync(proposal.folder)) copyFileSync(join(proposal.folder, filename), join(files.bundle, filename));
       journal = { eventKey: command.eventKey, approval: command.approval, members, sourceBundleId: source.bundleId,
@@ -124,7 +124,7 @@ try {
         }
         const page = await rtGet<any>(`pages/${publication.pageId}`);
         if (!page.dynamic_lighting_enabled || !page.daylight_mode_enabled || page.daylightModeOpacity !== 1) throw new Error();
-        verifyWalls(await relayCommand({ action: 'getWalls', pageId: publication.pageId, includePoints: true }), publication.wallIds, compileWalls(map));
+        verifyWalls(await relayCommand({ action: 'getWalls', pageId: publication.pageId, includePoints: true }), publication.wallIds, wallsFor(map, publication));
       },
       saveRegistry: async () => {
         const path = 'data/dm-poc/active-scene.json';

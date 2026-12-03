@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { placementPlan } from './map-builder.mjs';
-import { compileWalls, fogSettings } from './map-visibility.mjs';
+import { compileWalls, fogSettings, WALL_STYLE, publicationWallStyle } from './map-visibility.mjs';
 import { validateImportedWalls } from './adventure-map-import.mjs';
 
 export const TEST_CAMPAIGN = '22248465';
@@ -9,9 +9,15 @@ export const TEST_CAMPAIGN = '22248465';
 // Every write is journalled BEFORE sending. An uncertain write requires inspection.
 export async function publishMap({ map, image, journal, save, adapter, importedWalls, assetHashes = {} }) {
   const plan = placementPlan(map);
-  const walls = importedWalls === undefined ? compileWalls(map) : validateImportedWalls(importedWalls, plan.widthSquares, plan.heightSquares);
+  // A publication started before centerline walls resumes with the outline geometry it was fingerprinted with.
+  // One upgraded in place (scripts/upgrade-scene-walls.ts) keeps its original fingerprint and page name, so
+  // fingerprintWallStyle says which walls the fingerprint was computed from; the live walls follow wallStyle.
+  const wallStyle = journal.fingerprint ? publicationWallStyle(journal) : WALL_STYLE;
+  const fingerprintStyle = journal.fingerprintWallStyle ?? wallStyle;
+  const walls = importedWalls === undefined ? compileWalls(map, wallStyle) : validateImportedWalls(importedWalls, plan.widthSquares, plan.heightSquares);
+  const fingerprintWalls = importedWalls === undefined ? compileWalls(map, fingerprintStyle) : walls;
   for (const token of plan.tokens) if (token.assetId && !assetHashes[token.assetId]) throw new Error('Missing token artwork');
-  const fingerprint = createHash('sha256').update(JSON.stringify({ map, walls, assetHashes })).update(image).digest('hex');
+  const fingerprint = createHash('sha256').update(JSON.stringify({ map, walls: fingerprintWalls, assetHashes })).update(image).digest('hex');
   if (await adapter.campaignId() !== TEST_CAMPAIGN) throw new Error('Publisher is restricted to AI DM Test 1');
   await adapter.checkVisibilitySupport();
   if (journal.fingerprint && (journal.fingerprint !== fingerprint || journal.campaignId !== TEST_CAMPAIGN)) throw new Error('Saved publication does not match this map and campaign');
@@ -22,6 +28,7 @@ export async function publishMap({ map, image, journal, save, adapter, importedW
   if (journal.pageId && !pages.some(page => page.id === journal.pageId && page.name === pageName)) throw new Error('Saved page is missing or renamed');
   if (!journal.imageUrl) await adapter.checkUpload();
   journal.fingerprint = fingerprint; journal.campaignId = TEST_CAMPAIGN;
+  if (importedWalls === undefined) journal.wallStyle = wallStyle;
   journal.pageName = pageName;
   journal.verified = false;
   await save(journal);

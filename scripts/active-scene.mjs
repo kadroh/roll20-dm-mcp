@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 
 export function sceneFiles(bundleId) {
   if (!/^[a-z0-9-]{1,40}$/.test(bundleId)) throw new Error('Invalid scene bundle');
-  return { bundleId, bundle: resolve('../../outputs/adventure-maps', bundleId),
+  return { bundleId, bundle: resolve('outputs/adventure-maps', bundleId),
     publicationFile: resolve('data/map-publications', `adventure-${bundleId}`, 'publication.json') };
 }
 

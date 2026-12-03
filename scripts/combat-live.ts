@@ -13,7 +13,7 @@ import { relayCommand } from '../src/bridge/roll20.js';
 import { adjustSheetHp } from '../src/tools/pcHp.js';
 import { getActiveCampaign } from '../src/registry/campaigns.js';
 import { loadActiveScene } from './active-scene.mjs';
-import { compileWalls,verifyWalls } from './map-visibility.mjs';
+import { wallsFor,verifyWalls } from './map-visibility.mjs';
 import { terrain } from './map-builder.mjs';
 import { safeNarration } from './dm-loop-policy.mjs';
 import { newCombat,addInitiative,currentActor,resolveAttack,resolveDamage,resolveSheetDamage,passTurn,pathToAdjacent,parseCombatRoll,journaledStep } from './combat-controller.mjs';
@@ -145,7 +145,7 @@ async function commitDamage(actor:any,dice:number[],total:number,key:string,shee
 async function enemyTurn(){
  const a=currentActor(state());if(a.side!=='enemy'||state().phase!=='attack')throw Error('Unexpected enemy phase');
  const scene=loadActiveScene();if(scene.publication.pageId!==journal.pageId)throw Error('Scene changed');
- verifyWalls(await relay('getWalls',{pageId:journal.pageId,includePoints:true}),scene.publication.wallIds,compileWalls(scene.map));
+ verifyWalls(await relay('getWalls',{pageId:journal.pageId,includePoints:true}),scene.publication.wallIds,wallsFor(scene.map,scene.publication));
  const {tokens}=await ensureBoard();const origin=cell(tokens[a.id]);
  const occupied=Object.entries(tokens).filter(([id,t]:any)=>id!==a.id&&t.layer==='objects').map(([,t])=>cell(t));
  const candidates=state().roster.filter((p:any)=>p.side==='player'&&p.hp>0).map((p:any)=>({p,path:pathToAdjacent(scene.map.rows,origin,cell(tokens[p.id]),occupied,80)})).filter((p:any)=>p.path!==null).sort((a:any,b:any)=>a.path.length-b.path.length||a.p.id.localeCompare(b.p.id));
@@ -244,7 +244,7 @@ async function handle(key:string,m:any){
  const {tokens}=await ensureBoard();const target=state().roster.find((a:any)=>a.side==='enemy');const p=cell(tokens[actor.id]),e=cell(tokens[target.id]);
  const scene=loadActiveScene();const start=journal.turnStarts?.[actor.id]||p;
  // Conservative orthogonal movement/range for this rehearsal. No diagonal corner cutting.
- verifyWalls(await relay('getWalls',{pageId:journal.pageId,includePoints:true}),scene.publication.wallIds,compileWalls(scene.map));
+ verifyWalls(await relay('getWalls',{pageId:journal.pageId,includePoints:true}),scene.publication.wallIds,wallsFor(scene.map,scene.publication));
  const occupied=Object.entries(tokens).filter(([id,t]:any)=>id!==actor.id&&t.layer==='objects').map(([,t])=>cell(t));
  const profile=sheet?(weaponDistance(sheet.name,m.content,p,e)??actor.weaponRanges?.[sheet.name.toLowerCase()]):{};
  if(!profile){await say("GM review needed for this weapon range. The action is still available.");return;}

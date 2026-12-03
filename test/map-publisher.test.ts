@@ -95,3 +95,28 @@ describe('controlled map publication', () => {
     expect(args.adapter.upload).not.toHaveBeenCalled();
   });
 });
+
+describe('lighting wall style', () => {
+  const building = (args: any) => {
+    args.map.rows = ['.....', '.....', '.###.', '.#f#.', '.###.'];
+    args.adapter.createWalls.mockImplementation(async (_page: string, walls: any[]) => walls.map((_w: any, i: number) => ({ id: `w${i}` })));
+    return args;
+  };
+  it('records centerline walls on a new publication', async () => {
+    const args = building(setup()); await publishMap(args);
+    expect(args.journal.wallStyle).toBe('centerline');
+    const sent = args.adapter.createWalls.mock.calls[0][1];
+    expect(sent.every((w: any) => [w.x1, w.y1, w.x2, w.y2].some(v => v % 70 === 35))).toBe(true);
+  });
+  it('resumes an older publication with the outline walls it was fingerprinted with', async () => {
+    const first = building(setup()); first.journal.wallStyle = undefined;
+    const { compileWalls } = await import('../scripts/map-visibility.mjs');
+    const { createHash } = await import('node:crypto');
+    const walls = compileWalls(first.map, 'outline');
+    first.journal.fingerprint = createHash('sha256').update(JSON.stringify({ map: first.map, walls, assetHashes: {} })).update(first.image).digest('hex');
+    first.journal.campaignId = TEST_CAMPAIGN;
+    await publishMap(first);
+    expect(first.journal.wallStyle).toBe('outline');
+    expect(first.adapter.createWalls.mock.calls[0][1]).toEqual(walls);
+  });
+});

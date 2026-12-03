@@ -19,7 +19,7 @@ import { confinedAsset } from './adventure-map-import.mjs';
 
 const importedId = process.argv.includes('--adventure') ? process.argv[process.argv.indexOf('--adventure') + 1] : undefined;
 if (process.argv.includes('--adventure') && (!importedId || !/^[a-z0-9-]{1,40}$/.test(importedId))) throw new Error('Invalid adventure map ID');
-const bundle = importedId ? resolve('../../outputs/adventure-maps', importedId) : null;
+const bundle = importedId ? resolve('outputs/adventure-maps', importedId) : null;
 const folder = dataPath('map-publications', importedId ? `adventure-${importedId}` : 'greywater-mill');
 mkdirSync(folder, { recursive: true });
 const record = join(folder, 'publication.json');

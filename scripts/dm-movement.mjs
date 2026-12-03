@@ -1,5 +1,5 @@
 import { terrain } from './map-builder.mjs';
-import { compileWalls, verifyWalls } from './map-visibility.mjs';
+import { wallsFor, verifyWalls } from './map-visibility.mjs';
 
 export const movementSchema = { anyOf: [{ type: 'null' }, {
   type: 'object', additionalProperties: false,
@@ -25,7 +25,7 @@ export function planNpcMove(request, expectedScene, state) {
   if (!expected || !token || token.layer !== 'objects' || token.controlledby || token.represents || token.lockMovement || token.width !== 70 || token.height !== 70) throw new Error('NPC control or token setup is unsupported');
   if (token.left !== expected.x * 70 + 35 || token.top !== expected.y * 70 + 35 || !Number.isInteger(expected.x) || !Number.isInteger(expected.y)) throw new Error('NPC moved since planning');
   if (walls.length !== publication.wallIds.length) throw new Error('Walls changed');
-  verifyWalls(walls, publication.wallIds, compileWalls(map));
+  verifyWalls(walls, publication.wallIds, wallsFor(map, publication));
   let previous = { x: expected.x, y: expected.y };
   const path = [];
   for (const cell of request.path) {

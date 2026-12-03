@@ -6,7 +6,7 @@ import { relayCommand } from '../src/bridge/roll20.js';
 import { relayVersionAtLeast } from '../src/bridge/relay-version.js';
 // @ts-ignore Tested local module.
 import { planCharacterSetup, applyCharacterSetup, SETUP_CAMPAIGN } from './character-setup.mjs';
-const output = resolve('../../outputs'), root = resolve('data/dm-poc');
+const output = resolve('outputs'), root = resolve('data/dm-poc');
 mkdirSync(root, { recursive: true });
 const lockPath = join(root, 'character-setup.lock');
 const planPath = join(output, 'Character-setup-preview.json');
