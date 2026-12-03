@@ -458,3 +458,10 @@ describe("concentration aura slot ownership (#210)", () => {
     expect(aura2(id)).toBe(5);  // the untagged slot-2 ring survives
   });
 });
+it('story cleanup preserves an unrelated aura with no recorded spell owner',()=>{
+ const id=h.emu.createToken({pageid:pageId,name:'Ward keeper',aura1_radius:10,statusmarkers:'Concentrating::4444313'}).id;
+ h.emu.relay({action:'breakStoryConcentration',tokenId:id,pageId});
+ expect(aura(id)).toBe(10);
+ expect(markers(id)).not.toContain('Concentrating');
+});
+

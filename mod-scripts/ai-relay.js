@@ -8,7 +8,7 @@
 // TS side (src/bridge/relay-version.ts EXPECTED_RELAY_VERSION) can detect a stale/wrong-build
 // deploy — bump this whenever ai-relay.js changes in a way worth flagging. Keep the two in sync
 // (test/relay-version.test.ts locks them, same pattern as the marker-table hand-synced copies).
-var AI_RELAY_VERSION = "2.12.2";
+var AI_RELAY_VERSION = "2.12.5";
 
 // Results are whispered to GM, wrapped in a CSS-targetable div so the campaign
 // stylesheet can hide or style them without touching legitimate whispers.
@@ -1756,11 +1756,28 @@ ACTIONS["listPages"] = function (args, msg, nonce, senderPlayerId) {
         return;
       }
       };
+ACTIONS["getPageVisibility"] = function (args, msg, nonce, senderPlayerId) {
+        const page = getObj("page", args.pageId);
+        if (!page) throw new Error("Page not found");
+        const result = {};
+        ["dynamic_lighting_enabled", "daylight_mode_enabled", "explorer_mode", "lightrestrictmove", "lightupdatedrop"].forEach(function(k) { result[k] = page.get(k); });
+        writeResult(nonce, result);
+      };
 ACTIONS["setPageProps"] = function (args, msg, nonce, senderPlayerId) {
         {
         const page = getObj("page", args.pageId);
         if (!page) throw new Error(`Page not found: ${args.pageId}`);
         const props = {};
+        ["dynamic_lighting_enabled", "daylight_mode_enabled", "lightrestrictmove", "lightupdatedrop"].forEach(function(k) {
+          if (args[k] !== undefined) {
+            if (typeof args[k] !== "boolean") throw new Error("Expected boolean for " + k);
+            props[k] = args[k];
+          }
+        });
+        if (args.explorer_mode !== undefined) {
+          if (args.explorer_mode !== "off" && args.explorer_mode !== "basic") throw new Error("Invalid explorer_mode");
+          props.explorer_mode = args.explorer_mode;
+        }
         if (args.name !== undefined) props.name = args.name;
         if (args.width !== undefined) props.width = args.width;
         if (args.height !== undefined) props.height = args.height;
@@ -2581,6 +2598,32 @@ ACTIONS["advanceTurn"] = function (args, msg, nonce, senderPlayerId) {
         });
         return;
       }
+      };
+function tokenSetupSnapshot(tokenId) {
+        const token = getObj("graphic", tokenId);
+        if (!token) throw new Error("Token not found");
+        const vision = {};
+        ["has_bright_light_vision", "has_night_vision", "emits_bright_light", "emits_low_light"].forEach(function(k) { vision[k] = token.get(k) === true; });
+        ["night_vision_distance", "bright_light_distance", "low_light_distance"].forEach(function(k) { vision[k] = Number(token.get(k) || 0); });
+        return { id: token.id, represents: token.get("represents") || "", pageId: token.get("_pageid") || token.get("pageid"),
+          layer: token.get("layer"), controlledby: token.get("controlledby") || "", charControlledby: charControlledBy(token), vision: vision };
+      }
+ACTIONS["getTokenSetup"] = function (args, msg, nonce, senderPlayerId) { writeResult(nonce, tokenSetupSnapshot(args.tokenId)); };
+ACTIONS["applyTokenVision"] = function (args, msg, nonce, senderPlayerId) {
+        const current = tokenSetupSnapshot(args.tokenId), expected = args.expected;
+        if (!expected || JSON.stringify(current) !== JSON.stringify(expected)) throw new Error("Token setup changed; prepare again");
+        const owners = String(current.charControlledby).split(",").map(function(s) { return s.trim(); }).filter(Boolean);
+        const extraOwners = String(current.controlledby).split(",").map(function(s) { return s.trim(); }).filter(Boolean);
+        if (current.represents !== args.characterId || current.pageId !== args.pageId || owners.length !== 1 || owners[0] !== args.playerId || extraOwners.some(function(id) { return id !== args.playerId; }) || ["objects", "tokens"].indexOf(current.layer) < 0) throw new Error("Player/character/token binding does not match");
+        const props = args.vision || {}, keys = Object.keys(current.vision);
+        if (Object.keys(props).length !== keys.length || Object.keys(props).some(function(k) { return keys.indexOf(k) < 0; })) throw new Error("Only basic vision fields are permitted");
+        keys.forEach(function(k) {
+          if (k.indexOf("distance") >= 0) {
+            if (!Number.isInteger(props[k]) || props[k] < 0 || props[k] > 120) throw new Error("Invalid vision distance");
+          } else if (typeof props[k] !== "boolean") throw new Error("Invalid vision flag");
+        });
+        getObj("graphic", args.tokenId).set(props);
+        writeResult(nonce, tokenSetupSnapshot(args.tokenId));
       };
 ACTIONS["getTokenById"] = function (args, msg, nonce, senderPlayerId) {
         {
@@ -3595,6 +3638,10 @@ ACTIONS["removeObject"] = function (args, msg, nonce, senderPlayerId) {
         return;
       }
       };
+// A distinct action lets older deployments reject strict cleanup safely.
+ACTIONS["breakStoryConcentration"] = function(args,msg,nonce,senderPlayerId){
+  return ACTIONS["breakConcentration"](Object.assign({},args,{linkedOnly:true}),msg,nonce,senderPlayerId);
+};
 ACTIONS["breakConcentration"] = function (args, msg, nonce, senderPlayerId) {
         {
         // Concentration break cascade (issue #135): remove the Concentrating
@@ -3612,7 +3659,9 @@ ACTIONS["breakConcentration"] = function (args, msg, nonce, senderPlayerId) {
         if (args.tokenId) refs.add(String(args.tokenId).toLowerCase());
         if (args.casterRef) refs.add(String(args.casterRef).toLowerCase());
         let tName = (t.get("name") || "").toLowerCase();
-        if (tName) refs.add(tName);
+        if (tName && (!args.linkedOnly || findObjs({_type:"graphic",_pageid:t.get("_pageid")}).filter(function(obj){
+          return String(obj.get("name") || "").toLowerCase() === tName;
+        }).length === 1)) refs.add(tName);
 
         // 1) Remove the Concentrating marker.
         let concTag = PSEUDO_MARKERS["concentrating"];
@@ -3627,7 +3676,7 @@ ACTIONS["breakConcentration"] = function (args, msg, nonce, senderPlayerId) {
         // the real ring on the map and wiped whatever unrelated aura sat in slot 1. No recorded
         // slot means slot 1, the historical assumption and the default slot; a RELEASED claim
         // (slot 0 — the ring was already cleared or repurposed) means no aura to touch at all.
-        let auraSlot = concentrationAuraSlot(args.tokenId);
+        let auraSlot = args.linkedOnly && !Object.prototype.hasOwnProperty.call(concentrationAuras(),args.tokenId) ? 0 : concentrationAuraSlot(args.tokenId);
         let auraCleared = false;
         if (auraSlot) {
           let auraRadiusProp = "aura" + auraSlot + "_radius";

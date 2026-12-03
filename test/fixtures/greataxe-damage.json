@@ -1,0 +1,43 @@
+{
+  "playerid": "-P7BmIap850aootmJR8C",
+  "characterId": "-P7KdbPX3bcZcIDcazHW",
+  "rolledByCharacterId": "-P7KdbPX3bcZcIDcazHW",
+  "type": "advancedroll",
+  "action": {
+    "action": "repeating_attack",
+    "args": [
+      "rLeC9pdKB",
+      "attack",
+      "dmg"
+    ]
+  },
+  "content": "<rolltemplate class=\"dnd-2024 dnd-2024--roll\" >\n    <div class=\"meta\">\n        <div class=\"meta__character-name\">Kekha Stormleaper Kalukigane</div>\n\n    </div>\n  <div class=\"dnd-2024__header dnd-2024__header--Normal\">\n    <div class=\"header__summary\">\n          <div class=\"header__title header__title--damage\">Greataxe Damage</div>\n        <div class=\"header__subtitle\">\n          <!-- Regular damage data for damage rolls -->\n              <div class=\"header__damage-breakdown\">\n                      <div class=\"damage-breakdown__icon\">\n                          \n                      </div>\n                  Slashing\n                  <div class=\"damage-breakdown__total\">\n                      15\n                  </div>\n              </div>\n          <!-- Possibly deprecated subtitle/subtitleChips stuff -->\n        </div>\n    </div>\n    <div class=\"dnd-2024__result--wrapper\">\n      <div class=\"dnd-2024__result  dnd-2024__result--Normal  dnd-2024__result--damage \">\n            <div class=\"result__damage-chevron-icon result__damage-chevron-icon--right\">\n              \n            </div>\n            <div class=\"result__damage-chevron-icon result__damage-chevron-icon--left\">\n              \n            </div>\n            <div class=\"result__damage-result\">\n              \n            </div>\n          <div class=\"result__die result__die--preferred \">\n            <span class=\"die__total die__total--preferred \"  data-result=\"15\" >\n              15\n            </span>\n    \n    \n          </div>\n          <div class=\"result__mode-indicator result__mode-indicator--Normal\"></div>\n      </div>\n    </div>\n  </div>\n  \n  <details>\n    <summary>Details </summary>\n    <div class=\"dnd-2024__bonus-list\">\n        <div class=\"bonus-list__header\">\n          <span class=\"bonus-list__header-type\" data-rollSubcategory=\"Damage\">Damage </span>\n          Breakdown\n        </div>\n          <div class=\"rt-formula\">\n            <div class=\"rt-formula__raw\">\n              1d12+3\n            </div>\n            <div class=\"rt-formula__evaluated\">\n              <span class=\"rt-formula__evaluated-string\"  data-rollname=\"wUMfIEE1s7XLM7LHHwAng\" data-rollid=\"wUMfIEE1s7XLM7LHHwAng\" >\n                15\n              </span>\n            </div>\n          </div>\n  \n      \n        <div class=\"total\">\n          <span class=\"total__label\">Total</span>\n          <span class=\"total__value\">15</span>\n        </div>\n    </div>\n  </details></rolltemplate>",
+  "rolls": {
+    "wUMfIEE1s7XLM7LHHwAng": {
+      "expression": "1d12+3",
+      "results": {
+        "resultType": "sum",
+        "rolls": [
+          {
+            "dice": 1,
+            "results": [
+              {
+                "isCrit": true,
+                "isFumble": false,
+                "v": 12
+              }
+            ],
+            "sides": 12,
+            "type": "R"
+          },
+          {
+            "expr": "+3",
+            "type": "M"
+          }
+        ],
+        "total": 15,
+        "type": "V"
+      }
+    }
+  }
+}

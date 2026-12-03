@@ -1,0 +1,31 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { resolve, join } from 'node:path';
+import sharp from 'sharp';
+import { renderMap, validateMap, placementPlan } from './map-builder.mjs';
+import { compileWalls, fogSettings, renderWallPreview } from './map-visibility.mjs';
+const rows = Array.from({length:16},()=>Array(20).fill('.'));
+for(let y=2;y<=13;y++) for(let x=2;x<=17;x++) rows[y][x]=(y===2||y===13||x===2||x===17)?'#':'f';
+rows[13][10]='+'; rows[13][11]='+';
+for(let y=14;y<16;y++) for(let x=9;x<=12;x++) rows[y][x]=',';
+for(const [x,y] of [[12,5],[13,5],[14,5],[15,5],[5,6],[6,6],[5,9],[6,9],[13,9],[14,9],[3,4]]) rows[y][x]='O';
+const map={version:1,name:'Drowsy Lantern - The Courier Mystery',feetPerCell:5,rows:rows.map(r=>r.join('')),entry:{x:10,y:14},
+ spawns:[{id:'test-hero',side:'player',x:9,y:11},{id:'marta',side:'npc',x:14,y:4},{id:'hooded-woman',side:'npc',x:10,y:12},{id:'farmer',side:'npc',x:4,y:5},{id:'dog',side:'npc',x:4,y:6}],
+ landmarks:[{label:'Rain-soaked doorway',x:11,y:12},{label:'Cut satchel and courier cloak',x:8,y:12},{label:'Hearth',x:3,y:5},{label:'Bar',x:13,y:6}]};
+validateMap(map);
+const dir=resolve('../../outputs/adventure-maps/drowsy-lantern'); mkdirSync(dir,{recursive:true});
+let svg=renderMap(map);
+const details=[];
+for(let y=3;y<13;y++) for(let x=3;x<17;x++) if(rows[y][x]==='f') details.push(`<path d="M${x*70+4} ${y*70+24}h62 M${x*70+4} ${y*70+48}h62" stroke="#67543d" opacity=".25"/>`);
+details.push('<rect x="842" y="352" width="276" height="66" rx="8" fill="#67452e" stroke="#d5b374" stroke-width="4"/>');
+details.push('<rect x="217" y="287" width="56" height="56" rx="5" fill="#332a25"/><path d="M228 334 Q220 310 241 300 Q239 316 250 305 Q268 326 253 337Z" fill="#ef9b35"/>');
+details.push('<rect x="570" y="850" width="28" height="19" rx="4" fill="#543821" stroke="#d8ba81" stroke-width="2"/><path d="M609 846l-9 27h25l-8-27" fill="#365e83"/>');
+for(const [x,y,label] of [[980,327,'BAR'],[255,268,'HEARTH'],[707,1007,'ENTRANCE']]) details.push(`<text x="${x}" y="${y}" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="bold" fill="#efe1ba" stroke="#42362b" stroke-width=".5">${label}</text>`);
+svg=svg.replace('</svg>',details.join('')+'</svg>');
+writeFileSync(join(dir,'player-map.svg'),svg);
+await sharp(Buffer.from(svg)).png().toFile(join(dir,'player-map.png'));
+await sharp(Buffer.from(renderWallPreview(map))).png().toFile(join(dir,'wall-review.png'));
+writeFileSync(join(dir,'map-source.json'),JSON.stringify(map,null,2));
+writeFileSync(join(dir,'visibility-plan.json'),JSON.stringify({walls:compileWalls(map),fogSettings,playerViewTestRequired:true},null,2));
+writeFileSync(join(dir,'placement-plan.json'),JSON.stringify(placementPlan(map),null,2));
+writeFileSync(join(dir,'asset-catalog.json'),'[]');
+console.log('Drowsy Lantern scene map prepared: 20 x 16, 5-foot cells; no combat started.');

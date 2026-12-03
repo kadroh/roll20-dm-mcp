@@ -1,0 +1,38 @@
+{
+  "playerid": "-P7BmIap850aootmJR8C",
+  "characterId": "-P7KdbPX3bcZcIDcazHW",
+  "rolledByCharacterId": "-P7KdbPX3bcZcIDcazHW",
+  "type": "advancedroll",
+  "action": {
+    "action": "repeating_attack",
+    "args": [
+      "rLeC9pdKB",
+      "attack"
+    ]
+  },
+  "content": "<rolltemplate class=\"dnd-2024 dnd-2024--roll\" >\n    <div class=\"meta\">\n        <div class=\"meta__character-name\">Kekha Stormleaper Kalukigane</div>\n\n    </div>\n  <div class=\"dnd-2024__header dnd-2024__header--Normal\">\n    <div class=\"header__summary\">\n          <div class=\"header__title\">Greataxe</div>\n        <div class=\"header__actions\">\n          <button type=\"button\" class=\"dnd-2024__roll-action\" data-sheet-action=\"damage\"\n            data-args=\"normal:I|MaDP8Iz8z-onBCadwVMB2:I|wUMfIEE1s7XLM7LHHwAng\">\n            <div class=\"roll-action__icon\">\n              \n            </div>\n            <span class=\"roll-action__label\">\n              Damage\n            </span>\n          </button>\n          <button type=\"button\" class=\"dnd-2024__roll-action\" data-sheet-action=\"mastery\"\n            data-args=\"I|2iixdD_S31lpoAD-Q4mbo\">\n            <div class=\"roll-action__icon\">\n              \n            </div>\n            <span class=\"roll-action__label\">\n              Cleave\n            </span>\n          </button>\n        </div>\n    </div>\n    <div class=\"dnd-2024__result--wrapper\">\n      <div class=\"dnd-2024__result  dnd-2024__result--normal  dnd-2024__result--Normal \">\n          <div class=\"result__die result__die--preferred \">\n            <span class=\"die__total die__total--preferred \"  data-result=\"21\" >\n              21\n            </span>\n    \n    \n          </div>\n          <div class=\"result__mode-indicator result__mode-indicator--Normal\"></div>\n      </div>\n    </div>\n  </div>\n  \n  <details>\n    <summary>Details </summary>\n    <div class=\"dnd-2024__bonus-list\">\n        <div class=\"bonus-list__header\">\n          <span class=\"bonus-list__header-type\" data-rollSubcategory=\"Attack\">Attack </span>\n          Breakdown\n        </div>\n          <div class=\"rt-formula\">\n            <div class=\"rt-formula__raw\">\n              1d20\n            </div>\n            <div class=\"rt-formula__evaluated\">\n              <span class=\"rt-formula__evaluated-string\"  data-rollname=\"Base\" data-rollid=\"Base\" >\n                16\n              </span>\n            </div>\n          </div>\n  \n          <div class=\"bonus\">\n            <span class=\"bonus__label\">Strength</span>\n            <span class=\"bonus__value\">+3</span>\n          </div>\n          <div class=\"bonus\">\n            <span class=\"bonus__label\">Proficiency</span>\n            <span class=\"bonus__value\">+2</span>\n          </div>\n      \n        <div class=\"total\">\n          <span class=\"total__label\">Total</span>\n          <span class=\"total__value\">21</span>\n        </div>\n    </div>\n    <hr>\n    <div class=\"dnd-2024__attack-description\">\n      <div class=\"bonus-list__header\">Attack Description</div>\n      <div class=\"bonus\">\n        <p class=\"dnd-2024__text-content\">Heavy. You have Disadvantage on attack rolls with a Heavy weapon if it's a Melee weapon and your Strength score isn't at least 13 or if it's a Ranged weapon and your Dexterity score isn't at least 13.\n  Two-Handed. A Two-Handed weapon requires two hands when you attack with it.\n  Damage: 1d12\n  Damage Type: Slashing\n  Properties: Heavy, Two-Handed\n  Mastery: Cleave\n  Weight: 7</p>\n      </div>\n    </div>\n  </details></rolltemplate>",
+  "rolls": {
+    "Base": {
+      "expression": "1d20",
+      "results": {
+        "resultType": "sum",
+        "rolls": [
+          {
+            "dice": 1,
+            "results": [
+              {
+                "isCrit": false,
+                "isFumble": false,
+                "v": 16
+              }
+            ],
+            "sides": 20,
+            "type": "R"
+          }
+        ],
+        "total": 16,
+        "type": "V"
+      }
+    }
+  }
+}

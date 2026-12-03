@@ -18,7 +18,7 @@ export function buildCombatServer(): McpServer {
   const server = new McpServer({
     name: "roll20-dm",
     version: BUILD_VERSION,
-  });
+  }, { maxToolInputElements: 10_000 });
 
   registerCampaignTools(server);
   registerCombatTools(server);

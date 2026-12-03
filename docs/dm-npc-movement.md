@@ -1,0 +1,13 @@
+# Bounded NPC movement in the text DM prototype
+
+Implemented 2026-11-25. The DM receives a fresh board snapshot and can return one `npcMove` with a published NPC key and up to six cardinal grid steps. Narration is held until the move validates and its final position is read back successfully. Failed or uncertain moves pause the loop without posting the proposed narration. Verified movement is recorded in history even if narration delivery subsequently fails.
+
+Supported scope: the verified Drowsy Lantern publication in test campaign 22248465, outside combat. Only unlinked, uncontrolled, unlocked, one-square NPC tokens on the object layer qualify. Player tokens are excluded by roster role and control checks. Current paths must match the authored walkable grid and verified live walls; every step is checked for object-layer token occupancy. A moved starting token or changed active page invalidates the proposal.
+
+`data/dm-poc/movements` contains one exclusive journal per incoming message key. Intent is written before the move. Existing records block repeat execution, including pending/uncertain writes. Inspect actual token state before any manual recovery; do not delete a pending journal just to retry. Pause/stop aborts the helper; a request already in flight can still have applied, so its journal and board position require inspection.
+
+Limitations: snapshots do not calculate player field of view, so the prompt prohibits revealing unseen activity. World checks and the final write are not a single atomic Roll20 operation; avoid simultaneous manual editing while a move is being processed. No combat movement, door operation, player movement, or automatic support for other maps is included.
+
+Validation: 50 targeted tests passed across movement, scene, sheet, checks, narration policy, and campaign memory. The live path from the woman's doorway square (10,13) back inside (10,12) passed read-only validation. On 2026-11-25 the user confirmed the model-triggered end-to-end test worked: the woman stepped back inside and the DM narrated that same action. The supplied player-view screenshot shows her inside near the threshold. This validates the tested single-NPC move; combat and multiplayer movement remain outside this test's scope.
+
+Live test: launch Start-AI-DM.cmd, type `resume`, then say in Roll20: "I ask the hooded woman to step one square back inside so we can speak out of the rain." The DM may choose dialogue or a check instead; movement only occurs if it returns a valid move request. Confirm any narrated walk matches the token's actual position. Type `pause` to stop processing new actions.

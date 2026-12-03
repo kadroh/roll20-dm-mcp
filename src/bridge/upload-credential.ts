@@ -11,7 +11,7 @@ const quoted = (flags: string) => new RegExp(`(?:${flags})\\s+(['"])([\\s\\S]*?)
 export function parseCurlCredential(paste: string): Required<UploadCredential> {
   // Chrome's "Copy as cURL (cmd)" escapes with carets.
   const text = paste.includes('^"') ? paste.replace(/\^(.)/g, "$1") : paste;
-  const url = text.match(/curl\s+(?:-\S+\s+)*['"]?(https?:\/\/[^'"\s]+)/i)?.[1];
+  const url = text.match(/\bcurl(?:\.exe)?\s+(?:-\S+\s+)*['"]?(https?:\/\/[^'"\s]+)/i)?.[1];
   if (!url) throw new Error("that isn't a copied cURL command. In the Network tab, right-click a request → Copy → Copy as cURL.");
   if (!url.startsWith(`${ROLL20_ORIGIN}/`)) {
     throw new Error(`that request isn't to app.roll20.net, so it carries the wrong cookies. Use the top request after reloading the editor.`);

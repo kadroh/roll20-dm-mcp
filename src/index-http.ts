@@ -28,7 +28,7 @@ import { handleHealth } from "./http-health.js";
 
 const PORT = Number(process.env.ROLL20_HTTP_PORT) || 39200;
 const HOST = process.env.ROLL20_HTTP_HOST || "127.0.0.1";
-const MAX_BODY_BYTES = 8 * 1024 * 1024;
+const MAX_BODY_BYTES = 1024 * 1024;
 
 // Shared-secret bearer token. Auto-generated on first run if not set.
 function bootstrapToken(): string {
@@ -113,14 +113,17 @@ const transports: Record<string, StreamableHTTPServerTransport> = {};
 function readJsonBody(req: IncomingMessage): Promise<unknown> {
   return new Promise((resolve, reject) => {
     let data = "";
+    let bodyBytes = 0;
     let aborted = false;
     req.on("data", (chunk) => {
-      data += chunk;
-      if (data.length > MAX_BODY_BYTES) {
+      bodyBytes += Buffer.byteLength(chunk);
+      if (bodyBytes > MAX_BODY_BYTES) {
         aborted = true;
         reject(new Error("Request body too large"));
         req.destroy();
+        return;
       }
+      data += chunk;
     });
     req.on("end", () => {
       if (aborted) return;

@@ -8,6 +8,11 @@ const JAR = "rack.session=abc%3D; roll20tempauth=x=y; cf_clearance=zzz";
 const want = { cookies: { "rack.session": "abc%3D", roll20tempauth: "x=y", cf_clearance: "zzz" }, userAgent: UA };
 
 describe("parseCurlCredential", () => {
+  it("reads Firefox Windows curl.exe with caret-quoted headers", () => {
+    const paste = `curl.exe ^"https://app.roll20.net/editor/?viewas=^" ^ --compressed ^ -H ^"User-Agent: ${UA}^" ^ -H ^"Cookie: ${JAR}^"`;
+    expect(parseCurlCredential(paste)).toEqual(want);
+  });
+
   it("reads the bash form with -b", () => {
     const paste = `curl 'https://app.roll20.net/editor/' \\\n  -H 'accept: text/html' \\\n  -b '${JAR}' \\\n  -H 'user-agent: ${UA}'`;
     expect(parseCurlCredential(paste)).toEqual(want);

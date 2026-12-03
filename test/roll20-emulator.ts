@@ -552,24 +552,6 @@ export class Roll20Emulator {
   }
 
   /**
-   * Async twin of relay(), for the actions that resolve a Promise before writing their result
-   * (`getSheetDefaultValues` when the sheet's own getter turns out to be async — Roll20 does not
-   * document which). Dispatches, lets the microtask queue drain, then reads the same nonce.
-   */
-  async relayAsync<T = unknown>(cmd: Record<string, unknown>, opts: { playerid?: string } = {}): Promise<T> {
-    const nonce = ++this.nonceCounter;
-    this.resultByNonce.delete(nonce);
-    this.dispatchChat("!ai-relay " + JSON.stringify({ ...cmd, nonce }), { playerid: opts.playerid });
-    await new Promise((resolve) => setImmediate(resolve));
-    const result = this.resultByNonce.get(nonce);
-    if (!result) {
-      throw new Error(`Relay produced no result for action '${cmd.action}' (nonce ${nonce})`);
-    }
-    if (result.error) throw new Error(`Relay error for '${cmd.action}': ${result.error}`);
-    return result.data as T;
-  }
-
-  /**
    * Dispatch a relay command with a CALLER-SUPPLIED nonce and return the raw
    * result record ({} if none was produced). Used to exercise the sandbox's
    * same-nonce replay idempotency (resend the same nonce → echo, no re-run).

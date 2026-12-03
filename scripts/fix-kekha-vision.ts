@@ -1,0 +1,13 @@
+import 'dotenv/config';
+import {rtGet} from '../src/bridge/roll20-rt.js';
+import {relayCommand} from '../src/bridge/roll20.js';
+const c:any=await rtGet('campaign');
+const tokens:any=await rtGet('graphics/page/'+c.playerpageid);
+const matches=Object.entries(tokens).filter(([,t]:any)=>t.represents==='-P7KdbPX3bcZcIDcazHW'&&t.layer==='objects');
+if(matches.length!==1)throw Error('Expected one Kekha token');
+const id=matches[0][0];
+await relayCommand({action:'setTokenProps',tokenId:id,props:{has_bright_light_vision:true},__forceMod:true});
+const after:any=await rtGet('graphics/page/'+c.playerpageid);
+if(after[id].has_bright_light_vision!==true)throw Error('Vision did not verify');
+console.log('Kekha token vision enabled and verified.');
+process.exit(0);

@@ -17,6 +17,11 @@ import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 
 const { rtRelayMock } = vi.hoisted(() => ({ rtRelayMock: vi.fn() }));
 
+// Exercise campaign changes independently of any active campaign saved on disk.
+vi.mock("../src/registry/campaigns.js", () => ({
+  getActiveCampaign: () => ({roll20CampaignId: process.env.ROLL20_CAMPAIGN_ID}),
+}));
+
 vi.mock("../src/bridge/roll20-rt.js", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../src/bridge/roll20-rt.js")>();
   return { ...actual, rtRelayCommand: rtRelayMock };
@@ -34,10 +39,7 @@ import "../src/bridge/roll20-rt.js";
 
 /** Let the probe's dynamic import + promise chain settle. */
 async function settle(): Promise<void> {
-  for (let round = 0; round < 3; round++) {
-    for (let i = 0; i < 8; i++) await Promise.resolve();
-    await new Promise((r) => setTimeout(r, 0));
-  }
+  await vi.dynamicImportSettled();
 }
 
 const ORIGINAL_CAMPAIGN = process.env.ROLL20_CAMPAIGN_ID;

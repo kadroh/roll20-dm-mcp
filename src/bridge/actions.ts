@@ -9,8 +9,8 @@ export const newNonce = (): number => ++_nonce;
 // Canonical list of read-only relay actions — safe to retry on any transport, no side effects.
 // Imported by both roll20.ts and roll20-rt.ts; lives here to avoid a circular dependency.
 export const READONLY_ACTIONS = new Set<string>([
-  "getTokens", "getSelection", "getTokenById", "getWalls", "debugPage",
-  "getPaths", "getDoors", "listPages", "getTurnOrder", "getRecentChat",
+  "getTokens", "getSelection", "getTokenById", "getTokenSetup", "getWalls", "debugPage",
+  "getPaths", "getDoors", "getPageVisibility", "listPages", "getTurnOrder", "getRecentChat",
   "getDmInbox", "getTurnHookState", "getCharacterAttributes", "getSheetDefaultValues",
   "getRepeatingSection",
   "getTokenMarkers", "getCustomStates", "listZones", "findTokensInZone",
