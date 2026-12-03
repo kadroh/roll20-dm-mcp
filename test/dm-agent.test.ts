@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { AGENT_TOOLS, DENIED_TOOLS, agentCliArgs, agentMcpConfig, parseAgentResult, agentSchema } from '../scripts/dm-agent.mjs';
 
 // Every tool name registered by the combat server's source.
@@ -25,13 +25,17 @@ describe('agent DM guardrails', () => {
     expect(args[args.indexOf('--tools') + 1]).toBe('');
     expect(args).toContain('--strict-mcp-config');
     expect(args[args.indexOf('--setting-sources') + 1]).toBe('');
-    expect(listAfter('--allowedTools')).toEqual(AGENT_TOOLS.map(n => `mcp__roll20-dm__${n}`));
+    expect(listAfter('--allowedTools')).toEqual([...AGENT_TOOLS.map(n => `mcp__roll20-dm__${n}`), 'mcp__roll20-dm-agent__get_scene_grid', 'mcp__roll20-dm-agent__move_npc']);
   });
   it('keeps the MCP token out of the command line', () => {
     const config = agentMcpConfig({ ROLL20_MCP_TOKEN: 'secret-token' });
     expect(JSON.stringify(config)).toContain('secret-token');
     expect(args.join(' ')).not.toContain('secret-token');
     expect(() => agentMcpConfig({})).toThrow(/ROLL20_MCP_TOKEN/);
+    const local = (config.mcpServers as any)['roll20-dm-agent'];
+    expect(local.args.at(-1)).toMatch(/agent-tools-server.ts$/);
+    expect(existsSync(new URL(local.args[1]))).toBe(true); // tsx loader by absolute URL, since claude may start it elsewhere
+    expect(JSON.stringify(local)).not.toContain('secret-token');
   });
   it('parses a reply and rejects a malformed one', () => {
     const ok = JSON.stringify({ subtype: 'success', num_turns: 5, structured_output: { narration: 'You swing.', gmLog: ['hit'], awaitingRoll: null } });
@@ -39,6 +43,6 @@ describe('agent DM guardrails', () => {
     expect(parseAgentResult(ok).usage.turns).toBe(5);
     expect(() => parseAgentResult(JSON.stringify({ subtype: 'error_max_turns', is_error: true }))).toThrow();
     expect(() => parseAgentResult(JSON.stringify({ subtype: 'success', structured_output: { gmLog: [] } }))).toThrow(/narration/);
-    expect(agentSchema.required).toEqual(['narration', 'gmLog', 'awaitingRoll']);
+    expect(agentSchema.required).toEqual(['narration', 'gmLog', 'awaitingRoll', 'transition']);
   });
 });

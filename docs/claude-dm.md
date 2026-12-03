@@ -34,12 +34,45 @@ Server-side refusal fallback is on (`fallbacks: "default"`, beta `server-side-fa
 
 `node scripts/test-codex-dm.mjs` and `node scripts/test-codex-dm.mjs --saved-travel` each make one call through the selected backend and post nothing. On 2026-12-03 both passed on `claude-cli` with Opus 5.5 at medium effort. The model returned a structured travel proposal and made no board changes, including in the saved-travel case where the smaller Codex model (Luna) had failed. A single call took about 4 s, with roughly 3.4k input tokens. Offline coverage is in `test/dm-claude.test.ts`.
 
-## Agent DM prototype (2026-12-03)
+## Agent DM (DM_MODE=agent)
 
-`scripts/dm-agent.mjs` runs Claude as the DM itself: it calls the roll20-dm tools (read the board, roll
-through Roll20, apply HP and conditions) instead of answering into the fixed reply form that the
-hand-written rules engine executes. Rules: `skills/dm-agent.md`. It runs on `claude -p` only for now.
-It is not wired into `dm-loop` yet; run single turns by hand with
-`npx tsx scripts/agent-turn.ts --as "<character>" [--roll "<results>"] [--post] "<action>"` or
-`--operator "Run the NPC turn for <name>"`. Guardrails: an allowlist of tools (`AGENT_TOOLS`),
-`--permission-mode dontAsk` for everything else, explicit denial of destructive tools, and no tokens moved.
+Set `DM_MODE=agent` and start the loop as usual. Claude is then the DM: `scripts/dm-agent.mjs` runs
+`claude -p` with the roll20-dm tools and resolves each player message itself (reads the board, rolls
+through Roll20, applies HP and conditions, moves NPCs). Rules: `skills/dm-agent.md`. Without the
+setting the loop is unchanged (classic reply form plus the typed-command combat engine).
+
+In agent mode:
+- The typed-command combat engine never starts. Party readiness, rate limits, pause/resume, the
+  in-flight journal and group-agreed scene changes (which prepare the next map) work as before.
+- When the agent needs a player's roll it says so; that player's next roll (a `/roll` or a 2024-sheet
+  roll card, which the loop now reads and summarises) is sent back with the original action.
+- A turn interrupted after the agent started is never replayed automatically (phase `agent-acting`).
+
+Guardrails: the agent may only use the tools in `AGENT_TOOLS` (reads, dice, HP, conditions, NPC
+initiative) plus its own `roll20-dm-agent` server; everything else is denied (`--permission-mode
+dontAsk`), and destructive tools are also denied by name. The MCP token is passed in a temp config
+file that is deleted after each turn.
+
+### NPC movement (roll20-dm-agent server)
+
+`scripts/agent-tools-server.ts` gives the agent `get_scene_grid` (the published grid and visible
+tokens, in cells) and `move_npc`. A move runs the same path checks as the classic NPC move
+(`checkPath` in `dm-movement.mjs`): the page's lighting walls must match the published map, every step
+is one cardinal cell onto walkable terrain, and no step enters an occupied cell. It also refuses
+players' tokens (directly or through their sheet), hidden tokens, locked or large tokens, and paths
+over 12 cells. Each move is journalled in `data/dm-poc/agent-moves` before the write and read back
+after; an unconfirmed move blocks further moves until someone inspects it. It works only on the
+active published scene of the test campaign.
+
+### Player stats come from the sheet
+
+The test campaign keeps player HP on the 2024 sheet (`set_pc_hp_source sheet`, field `hp`). On that
+sheet `hp_current` has no usable maximum, so `hp` is the field to use. Read player stats with
+`get_sheet_item` (`hp`, `ac`, `speed`, `initiative_bonus`, `pb`, `<ability>_mod`, ...): plain attribute
+reads come back empty, and the agent rules forbid deriving a stat.
+
+### Running one turn by hand
+
+`npx tsx scripts/agent-turn.ts --as "<character>" [--roll "<results>"] [--post] "<action>"`, or
+`--operator "Run the NPC turn for <name>"`. Without `--post` the narration is only printed; the tool
+calls land on the board either way.

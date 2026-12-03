@@ -13,17 +13,21 @@ import { writeFileSync, mkdirSync, rmSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { claudeExecutable, subscriptionEnv, claudeCliModel, claudeEffort, redact } from './dm-claude.mjs';
 
 const TIMEOUT_MS = 240_000;
+const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const MAX_OUTPUT_CHARS = 400_000;
 export const SERVER = 'roll20-dm';
+export const LOCAL_SERVER = 'roll20-dm-agent'; // scripts/agent-tools-server.ts: grid + guarded NPC movement
+export const LOCAL_TOOLS = Object.freeze(['get_scene_grid', 'move_npc']);
 
 // Read the board, roll dice, and apply results. Nothing here can wipe turn order, delete objects,
 // move tokens, switch campaigns or advance the turn.
 export const AGENT_TOOLS = Object.freeze([
   'active_campaign', 'list_tokens', 'get_token', 'get_token_markers', 'get_turn_order', 'find_tokens_in_range',
-  'get_character', 'read_character_attributes', 'get_character_attribute', 'get_sheet_summary', 'get_sheet_item',
+  'get_character', 'get_sheet_summary', 'get_sheet_item', // plain attribute reads miss 2024-sheet values
   'list_zones', 'get_recent_chat', 'get_token_value',
   'roll_dice', 'update_token_hp', 'update_hp_many', 'set_token_marker', 'kill_token', 'set_pc_dying',
   'roll_initiative', 'break_concentration',
@@ -33,11 +37,23 @@ export const DENIED_TOOLS = Object.freeze([
   'switch_campaign', 'register_campaign', 'remove_campaign', 'set_token_props', 'update_turn_order',
   'delete_character_ability', 'delete_character_attributes', 'delete_repeating_row', 'send_narration', 'whisper_player',
 ]);
-const qualified = name => `mcp__${SERVER}__${name}`;
+const qualified = (name, server = SERVER) => `mcp__${server}__${name}`;
+export const allowedToolNames = () => [...AGENT_TOOLS.map(n => qualified(n)), ...LOCAL_TOOLS.map(n => qualified(n, LOCAL_SERVER))];
 
 export const agentSchema = Object.freeze({
-  type: 'object', additionalProperties: false, required: ['narration', 'gmLog', 'awaitingRoll'],
+  type: 'object', additionalProperties: false, required: ['narration', 'gmLog', 'awaitingRoll', 'transition'],
   properties: {
+    // Same shape as the classic reply's transition, so group voting and map preparation are unchanged.
+    transition: {
+      anyOf: [{ type: 'null' }, {
+        type: 'object', additionalProperties: false, required: ['kind', 'destination', 'reason'],
+        properties: {
+          kind: { type: 'string', enum: ['travel', 'scene_change', 'rest', 'time_skip', 'group_commitment'] },
+          destination: { type: 'string', minLength: 1, maxLength: 100 },
+          reason: { type: 'string', minLength: 1, maxLength: 200 },
+        },
+      }],
+    },
     narration: { type: 'string', description: 'Player-facing narration, no numbers' },
     gmLog: { type: 'array', items: { type: 'string' }, description: 'Operator log: what was done, with numbers' },
     awaitingRoll: {
@@ -53,7 +69,12 @@ export function agentMcpConfig(env = process.env) {
   const token = env.ROLL20_MCP_TOKEN;
   if (!token) throw new Error('ROLL20_MCP_TOKEN is not set; start the server once with npm run serve');
   const port = env.ROLL20_MCP_PORT || '39200';
-  return { mcpServers: { [SERVER]: { type: 'http', url: `http://127.0.0.1:${port}/mcp`, headers: { Authorization: `Bearer ${token}` } } } };
+  return { mcpServers: {
+    [SERVER]: { type: 'http', url: `http://127.0.0.1:${port}/mcp`, headers: { Authorization: `Bearer ${token}` } },
+    // Started by claude with its (credential-stripped) env; it reads .env from the repo itself.
+    [LOCAL_SERVER]: { type: 'stdio', command: process.execPath, args: ['--import', pathToFileURL(resolve(repoRoot, 'node_modules/tsx/dist/loader.mjs')).href, resolve(repoRoot, 'scripts/agent-tools-server.ts')], // tsx by full URL: cwd may not be the repo
+      cwd: repoRoot, env: { DOTENV_CONFIG_QUIET: 'true' } },
+  } };
 }
 
 export function agentCliArgs({ systemPromptPath, mcpConfigPath, model = claudeCliModel(), effort = claudeEffort() }) {
@@ -61,8 +82,8 @@ export function agentCliArgs({ systemPromptPath, mcpConfigPath, model = claudeCl
     '--system-prompt-file', systemPromptPath,
     '--tools', '',                                  // no built-in tools (files, shell, web)
     '--mcp-config', mcpConfigPath, '--strict-mcp-config',
-    '--allowedTools', ...AGENT_TOOLS.map(qualified),
-    '--disallowedTools', ...DENIED_TOOLS.map(qualified),
+    '--allowedTools', ...allowedToolNames(),
+    '--disallowedTools', ...DENIED_TOOLS.map(n => qualified(n)),
     '--permission-mode', 'dontAsk',                 // anything not pre-approved is denied, never prompted
     '--setting-sources', '', '--disable-slash-commands', '--no-session-persistence',
     '--output-format', 'json', '--json-schema', JSON.stringify(agentSchema)];
