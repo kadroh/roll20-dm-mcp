@@ -33,3 +33,13 @@ Server-side refusal fallback is on (`fallbacks: "default"`, beta `server-side-fa
 ## Validation
 
 `node scripts/test-codex-dm.mjs` and `node scripts/test-codex-dm.mjs --saved-travel` each make one call through the selected backend and post nothing. On 2026-12-03 both passed on `claude-cli` with Opus 5.5 at medium effort. The model returned a structured travel proposal and made no board changes, including in the saved-travel case where the smaller Codex model (Luna) had failed. A single call took about 4 s, with roughly 3.4k input tokens. Offline coverage is in `test/dm-claude.test.ts`.
+
+## Agent DM prototype (2026-12-03)
+
+`scripts/dm-agent.mjs` runs Claude as the DM itself: it calls the roll20-dm tools (read the board, roll
+through Roll20, apply HP and conditions) instead of answering into the fixed reply form that the
+hand-written rules engine executes. Rules: `skills/dm-agent.md`. It runs on `claude -p` only for now.
+It is not wired into `dm-loop` yet; run single turns by hand with
+`npx tsx scripts/agent-turn.ts --as "<character>" [--roll "<results>"] [--post] "<action>"` or
+`--operator "Run the NPC turn for <name>"`. Guardrails: an allowlist of tools (`AGENT_TOOLS`),
+`--permission-mode dontAsk` for everything else, explicit denial of destructive tools, and no tokens moved.
