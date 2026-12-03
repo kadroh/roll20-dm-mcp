@@ -4,10 +4,13 @@ export const fogSettings = Object.freeze({ dynamic_lighting_enabled: true, dayli
 // the live walls are later re-verified against compileWalls(map, style) before NPC moves and combat.
 //   centerline (current): walls run through the middle of wall tiles, so a viewer sees the half of
 //     the wall art facing them (the outside of a building from the street, the inside from the room).
+//     Lines end at the middle of a corner tile (an L), so the outer three quarters of the corner show.
+//   centerline-crossed (legacy, 2026-12-03 only): as centerline, but every line spans its whole tile, so
+//     corners got a + that hid the corner tile's outer quarter.
 //   outline (legacy, before 2026-12-03): walls trace every face of every wall tile. That boxes each
 //     tile in, so the wall art itself is never visible from anywhere.
 export const WALL_STYLE = 'centerline';
-export const WALL_STYLES = Object.freeze(['centerline', 'outline']);
+export const WALL_STYLES = Object.freeze(['centerline', 'centerline-crossed', 'outline']);
 // Publications without a recorded style predate centerline walls and were built as outlines.
 export const publicationWallStyle = publication => publication?.wallStyle ?? 'outline';
 export const wallsFor = (map, publication) => compileWalls(map, publicationWallStyle(publication));
@@ -35,16 +38,33 @@ export function compileWalls(map, style = WALL_STYLE) {
     }
     const spansH = (cx, cy) => solid(cx - 1, cy) && solid(cx + 1, cy);
     const spansV = (cx, cy) => solid(cx, cy - 1) && solid(cx, cy + 1);
-    // Each line covers the whole tile, so it meets its neighbours' lines and seals the wall art next
-    // to a doorway or at a run's end. In a band two or more tiles thick, the cross-band rungs between
-    // the parallel lines are skipped where both sides continue the band; ends and junctions keep theirs.
+    // In a band two or more tiles thick, the cross-band rungs between the parallel lines are skipped
+    // where both sides continue the band; ends and junctions keep theirs.
     const bandRungV = L && R && (!U || spansH(x, y - 1)) && (!D || spansH(x, y + 1));
     const bandRungH = U && D && (!L || spansV(x - 1, y)) && (!R || spansV(x + 1, y));
     // A doorway beside a wall tile also gets a line, so the opening stays exactly one tile wide even
     // where the wall itself runs the other way (e.g. a door at the foot of a vertical wall).
     const door = (cx, cy) => map.rows[cy]?.[cx] === '+';
-    if ((L || R || door(x - 1, y) || door(x + 1, y)) && !bandRungH) edge('h', 2 * y + 1, 2 * x, 2 * x + 2);
-    if ((U || D || door(x, y - 1) || door(x, y + 1)) && !bandRungV) edge('v', 2 * x + 1, 2 * y, 2 * y + 2);
+    if (style === 'centerline-crossed') {
+      if ((L || R || door(x - 1, y) || door(x + 1, y)) && !bandRungH) edge('h', 2 * y + 1, 2 * x, 2 * x + 2);
+      if ((U || D || door(x, y - 1) || door(x, y + 1)) && !bandRungV) edge('v', 2 * x + 1, 2 * y, 2 * y + 2);
+      continue;
+    }
+    // Each half-line runs from the tile centre toward a wall neighbour or a doorway. A straight run that
+    // ends against open ground also extends to the tile edge, sealing the wall art at the run's end.
+    // A corner (one horizontal and one vertical neighbour) gets neither extension: its two half-lines
+    // meet at the centre as an L, so the corner tile's outer side stays visible from outside.
+    const straightH = !U && !D, straightV = !L && !R;
+    const left = L || door(x - 1, y) || (R && straightH), right = R || door(x + 1, y) || (L && straightH);
+    const up = U || door(x, y - 1) || (D && straightV), down = D || door(x, y + 1) || (U && straightV);
+    if (!bandRungH) {
+      if (left) edge('h', 2 * y + 1, 2 * x, 2 * x + 1);
+      if (right) edge('h', 2 * y + 1, 2 * x + 1, 2 * x + 2);
+    }
+    if (!bandRungV) {
+      if (up) edge('v', 2 * x + 1, 2 * y, 2 * y + 1);
+      if (down) edge('v', 2 * x + 1, 2 * y + 1, 2 * y + 2);
+    }
   }
   const walls = [];
   for (const [key, intervals] of groups) {

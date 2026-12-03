@@ -37,15 +37,25 @@ describe('generated lighting walls (centerline)', () => {
   });
   it('seals the corners against a diagonal view into the room', () => {
     const walls = compileWalls(building());
-    expect(blocked(walls, centre(0, 0), centre(2, 2))).toBe(true);
-    expect(blocked(walls, centre(6, 5), centre(4, 3))).toBe(true);
+    expect(blocked(walls, centre(0, 0), [180, 170])).toBe(true);
+    expect(blocked(walls, centre(6, 5), [300, 230])).toBe(true);
+  });
+  it('shows the outer side of a corner from outside (an L, not a +)', () => {
+    const walls = compileWalls(building());
+    expect(blocked(walls, centre(0, 0), [85, 85])).toBe(false);   // outer quarter of the NW corner tile
+    expect(blocked(walls, centre(0, 3), [80, 90])).toBe(false);   // its outer quarter, seen from the west
+    expect(blocked(walls, centre(3, 0), [90, 80])).toBe(false);   // and from the north
+    expect(blocked(walls, centre(0, 0), [130, 130])).toBe(true);  // its inner quarter belongs to the room
+    const crossed = compileWalls(building(), 'centerline-crossed');      // the + hid that quarter from both sides
+    expect(blocked(crossed, centre(0, 3), [80, 90])).toBe(true);
+    expect(blocked(crossed, centre(3, 0), [90, 80])).toBe(true);
   });
   it('keeps a doorway exactly one tile wide, even where the wall beside it runs vertically', () => {
     const walls = compileWalls(map()), viewer = centre(2, 4);
     expect(blocked(walls, viewer, centre(2, 2))).toBe(false);          // straight through the doorway
     expect(walls.some(w => w.y1 === 245 && w.y2 === 245 && w.x1 < 175 && w.x2 > 175)).toBe(false); // no wall across it
-    expect(walls).toContainEqual({ x1: 70, y1: 245, x2: 140, y2: 245 });  // flanks sealed up to the door edges
-    expect(walls).toContainEqual({ x1: 210, y1: 245, x2: 280, y2: 245 });
+    expect(walls).toContainEqual({ x1: 105, y1: 245, x2: 140, y2: 245 }); // flanks sealed up to the door edges
+    expect(walls).toContainEqual({ x1: 210, y1: 245, x2: 245, y2: 245 });
   });
   it('outlines a lone pillar so it still blocks sight', () => {
     const walls = compileWalls(withRows(['.....', '.....', '..#..', '.....', '.....']));
@@ -79,6 +89,11 @@ describe('legacy outline walls (publications made before 2026-12-03)', () => {
     expect(publicationWallStyle({ wallStyle: 'centerline' })).toBe('centerline');
     expect(wallsFor(building(), { wallIds: [] })).toEqual(compileWalls(building(), 'outline'));
     expect(wallsFor(building(), { wallStyle: 'centerline' })).toEqual(compileWalls(building()));
+  });
+  it('keeps the crossed-corner geometry that was live for a few hours on 2026-12-03', () => {
+    const walls = compileWalls(building(), 'centerline-crossed');
+    expect(walls).toContainEqual({ x1: 70, y1: 105, x2: 420, y2: 105 }); // full-tile spans past the corner centres
+    expect(publicationWallStyle({ wallStyle: 'centerline-crossed' })).toBe('centerline-crossed');
   });
   it('rejects an unknown style', () => {
     expect(() => compileWalls(map(), 'diagonal')).toThrow(/Unknown wall style/);
