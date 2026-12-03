@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { AGENT_TOOLS, DENIED_TOOLS, agentCliArgs, agentMcpConfig, parseAgentResult, agentSchema } from '../scripts/dm-agent.mjs';
+import { AGENT_TOOLS, DENIED_TOOLS, LOCAL_TOOLS, agentCliArgs, agentMcpConfig, parseAgentResult, agentSchema } from '../scripts/dm-agent.mjs';
 
 // Every tool name registered by the combat server's source.
 const registered = new Set(readdirSync('src/tools').filter(f => f.endsWith('.ts'))
@@ -10,6 +10,10 @@ describe('agent DM guardrails', () => {
   const args = agentCliArgs({ systemPromptPath: 'p.txt', mcpConfigPath: 'm.json' });
   const listAfter = (flag: string) => { const i = args.indexOf(flag) + 1; const out = []; for (let j = i; j < args.length && !args[j].startsWith('--'); j++) out.push(args[j]); return out; };
 
+  it('allows only real agent-server tools', () => {
+    const local = new Set([...readFileSync('scripts/agent-tools-server.ts', 'utf8').matchAll(/server\.tool\('([a-z_]+)'/g)].map(m => m[1]));
+    expect([...local].sort()).toEqual([...LOCAL_TOOLS].sort());
+  });
   it('allows only real server tools', () => {
     expect(registered.size).toBeGreaterThan(50);
     for (const name of AGENT_TOOLS) expect(registered, name).toContain(name);
@@ -25,7 +29,7 @@ describe('agent DM guardrails', () => {
     expect(args[args.indexOf('--tools') + 1]).toBe('');
     expect(args).toContain('--strict-mcp-config');
     expect(args[args.indexOf('--setting-sources') + 1]).toBe('');
-    expect(listAfter('--allowedTools')).toEqual([...AGENT_TOOLS.map(n => `mcp__roll20-dm__${n}`), 'mcp__roll20-dm-agent__get_scene_grid', 'mcp__roll20-dm-agent__move_npc']);
+    expect(listAfter('--allowedTools')).toEqual([...AGENT_TOOLS.map(n => `mcp__roll20-dm__${n}`), ...LOCAL_TOOLS.map(n => `mcp__roll20-dm-agent__${n}`)]);
   });
   it('keeps the MCP token out of the command line', () => {
     const config = agentMcpConfig({ ROLL20_MCP_TOKEN: 'secret-token' });

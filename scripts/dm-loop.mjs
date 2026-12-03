@@ -30,8 +30,13 @@ import { initGroup, setParty, proposeTransition, readinessText, groupVote, noteG
 import { runDm, dmModelLabel } from './dm-model.mjs';
 import { runMapTransition, automaticMapProtocol } from './scene-transition-client.mjs';
 import { runAgentTurn } from './dm-agent.mjs';
-import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting } from './dm-agent-loop.mjs';
+import { COMBAT_FILE } from './agent-combat.mjs';
+import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW } from './dm-agent-loop.mjs';
 const AGENT = agentMode();
+let npcTurnsInARow = 0;
+// In agent mode an NPC whose turn it is gets played before queued player messages.
+const writeCombatState = state => { writeFileSync(COMBAT_FILE + '.tmp', JSON.stringify(state, null, 2)); renameSync(COMBAT_FILE + '.tmp', COMBAT_FILE); };
+const agentNpcDue = () => AGENT && Boolean(npcToPlay(readCombatState()));
 
 const base = 'http://127.0.0.1:39200';
 const campaignId = '22248465';
@@ -130,13 +135,35 @@ async function drain() {
   if (busy) return;
   busy = true;
   try {
-    while (!paused && (queue.length || transitionReady(group, memory.checks)) && !stopped) {
+    while (!paused && (queue.length || transitionReady(group, memory.checks) || agentNpcDue()) && !stopped) {
       if (Date.now() < collectUntil) break;
       if(queue[0]&&!group.members.some(m=>m.id===queue[0].playerid)){group.confirmed=false;pause('A new participant must be added to the active party before their action is resolved.');break;}
       const setup=await checkPlayerReadiness({group,repairMissingVision:true});
       if(!setup.ready){pause(setup.summary);break;}
       characterBindings=setup.players.map(p=>({campaignId,playerId:p.playerId,characterId:p.characterId,tokenId:p.tokenId}));
       if(paused||stopped)break;
+      if (agentNpcDue()) {
+        const npc = npcToPlay(readCombatState());
+        if (++npcTurnsInARow > MAX_NPC_TURNS_IN_A_ROW) { pause(`More than ${MAX_NPC_TURNS_IN_A_ROW} NPC turns in a row. Check the turn order before resuming.`); break; }
+        if (!allowModelCall(recentCalls)) { pause('Many turns ran in a short time. Wait one minute, then resume.'); break; }
+        const currentGeneration = generation;
+        console.log(`Agent DM playing ${npc.name}'s turn...`);
+        const turn = npcTurnFor(npc, { combat: readCombatState(), history: memory.history.map(m => ({ role: m.role, who: m.who, content: m.content })),
+          campaignMemory: publicCampaignMemory(memory.campaign) });
+        session.inFlight = { message: { key: `npc-turn-${npc.id}-${Date.now()}`, playerid: 'npc', who: npc.name, content: turn.operator }, phase: 'agent-acting' }; save();
+        const reply = await runAgentTurn(turn, { onChild: value => { child = value; } });
+        if (paused || stopped || currentGeneration !== generation) break;
+        for (const line of reply.gmLog) console.log('  GM:', line);
+        session.inFlight.phase = 'sending'; save();
+        const sent = await client.callTool({ name: 'send_narration', arguments: { text: safeNarration(reply.narration), speakAs: 'AI Dungeon Master' } });
+        if (sent.isError) throw new Error('Narration delivery failed; no automatic retry');
+        memory.history.push({ role: 'dm', content: reply.narration });
+        session.inFlight = null; save();
+        const problem = npcTurnProblem(npc, readCombatState());
+        if (problem) { pause(problem); break; }
+        continue;
+      }
+      npcTurnsInARow = 0;
       if (!queue.length) {
         const approval = approvedTransition(group, memory.checks);
         queueMessage(session, { key: `group-transition-${approval.id}-${approval.revision}`, playerid: group.pending.requester, who: 'Group',
@@ -178,7 +205,7 @@ async function drain() {
         session.agentAwaiting ??= {};
         const turn = buildAgentTurn(message, { awaiting: session.agentAwaiting[message.playerid] ?? null, character,
           history: memory.history.map(m => ({ role: m.role, who: m.who, content: m.content })),
-          campaignMemory: publicCampaignMemory(memory.campaign) });
+          campaignMemory: publicCampaignMemory(memory.campaign), combat: readCombatState() });
         // From here the agent may change the board, so an interruption must never replay the turn.
         session.inFlight.phase = 'agent-acting'; save();
         const reply = await runAgentTurn(turn, { onChild: value => { child = value; } });
@@ -195,6 +222,7 @@ async function drain() {
         memory.history.push({ role: 'player', ...message }, { role: 'dm', content: reply.narration });
         session.inFlight = null; save();
         console.log('Reply sent to Roll20.');
+        if (readCombatState().phase === 'uncertain') { pause('A turn change was uncertain. Check the turn order before resuming.'); break; }
         continue;
       }
       if (message.roll) {
@@ -311,7 +339,7 @@ async function drain() {
     if (!stopped) pause(error.message);
   } finally {
     busy = false;
-    if (!paused && !stopped && (queue.length || transitionReady(group, memory.checks))) kickDrain();
+    if (!paused && !stopped && (queue.length || transitionReady(group, memory.checks) || agentNpcDue())) kickDrain();
   }
 }
 
@@ -340,7 +368,7 @@ async function resumeSession() {
     }
     save();
     if (stopped || !connected || generation !== resumeGeneration) return;
-    paused = false; session.pauseReason = null; save();
+    paused = false; session.pauseReason = null; npcTurnsInARow = 0; save();
     void notifyStatus('DM listening. No session timer or response-count cutoff. Pending rolls and saved actions will continue.');
     collectUntil = Date.now() + 4000; kickDrain();
   } catch (error) { pause(error.message); }
@@ -371,6 +399,24 @@ terminal.on('line', line => {
     delete session.combatEntry;save();void notifyStatus('Combat outcome saved. GM can resume exploration.');return;
   }
   if(command==='cancel target'&&session.combatEntry?.phase==='select'){delete session.combatEntry;save();return;}
+  if (AGENT && command === 'combat status') { console.log(JSON.stringify(readCombatState(), null, 2)); return; }
+  if (AGENT && command === 'combat resume') {
+    // After fixing the turn order by hand: take whoever is on top of the live order as current.
+    void (async () => {
+      const state = readCombatState();
+      if (state.phase !== 'uncertain' && state.phase !== 'active') throw new Error('No fight to resume.');
+      const order = JSON.parse((await client.callTool({ name: 'get_turn_order', arguments: {} })).content[0].text);
+      const tokens = JSON.parse((await client.callTool({ name: 'list_tokens', arguments: {} })).content[0].text);
+      // get_turn_order gives names, not ids: match by name, and refuse when that is ambiguous.
+      const top = Array.isArray(order) ? order[0] : null, named = tokens.filter(x => x.layer === 'objects' && x.name === top?.name);
+      if (named.length !== 1) throw new Error('The top of the turn order is not exactly one creature on the board; fix it in Roll20 first.');
+      const token = named[0];
+      writeCombatState({ ...state, phase: 'active', error: undefined, current: { id: token.id, name: token.name, kind: token.tokenClass === 'pc' ? 'player' : 'npc' } });
+      npcTurnsInARow = 0;
+      console.log(`Combat resumed: it is ${token.name}'s turn. Type resume to continue.`);
+    })().catch(error => console.log(error.message));
+    return;
+  }
   if (command === 'stop') stop();
   else if(command==='check setup')void checkPlayerReadiness({group,repairMissingVision:true}).then(r=>notifyStatus(r.summary)).catch(e=>pause(e.message));
   else if (command === 'status') {

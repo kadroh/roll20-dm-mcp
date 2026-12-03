@@ -3,6 +3,27 @@
 // player's roll it returns awaitingRoll; the player's next roll is then sent back WITH the original
 // action, so the agent resolves the action rather than a bare number.
 
+import { existsSync, readFileSync } from 'node:fs';
+import { COMBAT_FILE, idleCombat, npcToPlay } from './agent-combat.mjs';
+
+// The fight state the agent's tools keep (record_initiative, begin_combat, end_turn, end_combat).
+export const readCombatState = (path = COMBAT_FILE) => existsSync(path) ? JSON.parse(readFileSync(path, 'utf8')) : idleCombat();
+export { npcToPlay };
+
+// The operator turn that has the agent play one NPC's turn.
+export function npcTurnFor(npc, { combat, history = [], campaignMemory = [] } = {}) {
+  return { operator: `It is ${npc.name}'s turn (token ${npc.id}). Play its whole turn, then call end_turn with expectedCurrent "${npc.id}".`,
+    combat, recentPublicHistory: history.slice(-12), campaignMemory };
+}
+
+// After an NPC turn: why the loop must stop for a person, or null to carry on.
+export function npcTurnProblem(npc, after) {
+  if (after.phase === 'uncertain') return 'A turn change was uncertain. Check the turn order before resuming.';
+  if (after.phase === 'active' && after.current?.id === npc.id) return `${npc.name}'s turn did not end. Check the turn order before resuming.`;
+  return null;
+}
+export const MAX_NPC_TURNS_IN_A_ROW = 12;
+
 export const agentMode = (env = process.env) => String(env.DM_MODE ?? '').trim().toLowerCase() === 'agent';
 
 const decode = text => String(text).replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
@@ -24,8 +45,8 @@ export function summarizeSheetCard(card) {
 }
 
 // The JSON one agent turn receives. awaiting: what the agent asked this player to roll, if anything.
-export function buildAgentTurn(message, { awaiting = null, character = null, history = [], campaignMemory = [] } = {}) {
-  const base = { player: message.who, character: character ?? message.who, recentPublicHistory: history.slice(-12), campaignMemory };
+export function buildAgentTurn(message, { awaiting = null, character = null, history = [], campaignMemory = [], combat = undefined } = {}) {
+  const base = { player: message.who, character: character ?? message.who, recentPublicHistory: history.slice(-12), campaignMemory, ...(combat ? { combat } : {}) };
   if (message.roll && awaiting) {
     return { ...base, message: awaiting.action, roll: message.content, rollRequested: awaiting.roll };
   }

@@ -6,7 +6,7 @@
 // stdout is the MCP channel: every log goes to stderr.
 // claude starts this from its own temp folder; the registry, data/ and .env are resolved from the
 // working directory, so move to the repo root BEFORE loading anything that reads them.
-import { readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
@@ -28,6 +28,8 @@ const { loadActiveScene } = await import('./active-scene.mjs');
 const { TEST_CAMPAIGN } = await import('./map-publisher.mjs');
 // @ts-ignore
 const { terrain } = await import('./map-builder.mjs');
+// @ts-ignore
+const combatRules = await import('./agent-combat.mjs');
 
 const JOURNALS = 'data/dm-poc/agent-moves';
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value, null, 1) }] });
@@ -49,7 +51,8 @@ const server = new McpServer({ name: 'roll20-dm-agent', version: '0.1.0' });
 
 server.tool('get_scene_grid',
   'The active scene as a grid of 5-foot cells (x east, y south, zero-based) and the visible tokens on it. '
-  + 'Legend: # wall, O furniture, ~ water (these block movement), + door, anything else walkable. Use it to plan move_npc paths.',
+  + 'Legend: # wall, O furniture, ~ water (these block movement), + door, anything else walkable. Use it to plan move_npc paths. '
+  + '"hidden" lists NPC tokens on the GM layer: they exist but the players cannot see them. Never mention them until revealed.',
   {},
   async () => {
     try {
@@ -59,7 +62,9 @@ server.tool('get_scene_grid',
         blocked: Object.entries(terrain).filter(([, v]: any) => !v.walkable).map(([k]) => k),
         tokens: visible.map(([id, t]) => ({ id, name: String(t.name ?? '').slice(0, 100), x: (t.left - 35) / 70, y: (t.top - 35) / 70,
           kind: t.controlledby || (t.represents && characters[t.represents]?.controlledby) ? 'player' : 'npc' })),
-        pageId: publication.pageId });
+        hidden: Object.entries(tokens).filter(([, t]) => t?.layer === 'gmlayer' && combatRules.tokenKind(t, characters) === 'npc' && Number.isFinite(t.left))
+          .map(([id, t]) => ({ id, name: String(t.name ?? '').slice(0, 100), x: (t.left - 35) / 70, y: (t.top - 35) / 70 })),
+        combat: loadCombat(), pageId: publication.pageId });
     } catch (error) { return fail((error as Error).message); }
   });
 
@@ -100,4 +105,131 @@ server.tool('move_npc',
     }
   });
 
+// ---- Hidden NPCs ----------------------------------------------------------------------------
+server.tool('reveal_token',
+  'Bring a hidden NPC (from get_scene_grid "hidden") onto the board where it already stands, when the story makes it seen: '
+  + 'an ambush springs, a door opens, someone steps out. It cannot create creatures or reveal anything but NPC tokens.',
+  { token: z.string().min(1).max(100).describe('Token id, or exact name if unique, of a hidden NPC') },
+  async ({ token }) => {
+    try {
+      const { tokens, characters, publication } = await readState();
+      const matches = Object.entries(tokens).filter(([id, t]) => t?.layer === 'gmlayer' && (id === token || String(t.name ?? '').trim().toLowerCase() === token.trim().toLowerCase()));
+      if (matches.length !== 1) return fail(matches.length ? 'Several hidden tokens have that name; use its id' : 'No hidden token with that name or id');
+      const [tokenId, t] = matches[0];
+      if (combatRules.tokenKind(t, characters) !== 'npc') return fail('Only NPC tokens can be revealed');
+      await relayCommand({ action: 'setTokenProps', tokenId, props: { layer: 'objects' } });
+      const after = await rtGet<any>(`graphics/page/${publication.pageId}/${tokenId}`);
+      if (after?.layer !== 'objects') return fail('Reveal not confirmed; do not describe it');
+      return text({ revealed: String(t.name ?? tokenId), id: tokenId, x: (t.left - 35) / 70, y: (t.top - 35) / 70 });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
+// ---- Combat turn flow ------------------------------------------------------------------------
+function loadCombat() {
+  return existsSync(combatRules.COMBAT_FILE) ? JSON.parse(readFileSync(combatRules.COMBAT_FILE, 'utf8')) : combatRules.idleCombat();
+}
+function saveCombat(state: any) {
+  mkdirSync('data/dm-poc', { recursive: true });
+  writeFileSync(combatRules.COMBAT_FILE + '.tmp', JSON.stringify(state, null, 2));
+  renameSync(combatRules.COMBAT_FILE + '.tmp', combatRules.COMBAT_FILE);
+}
+const turnOrder = () => relayCommand<any[]>({ action: 'getTurnOrder' });
+
+server.tool('start_initiative',
+  'Mark that a fight is starting, BEFORE rolling NPC initiative with roll_initiative and asking players for theirs. '
+  + 'Refuses if a fight is already running.',
+  {},
+  async () => {
+    const state = loadCombat();
+    if (state.phase === 'active' || state.phase === 'initiative') return fail(`A fight is already ${state.phase === 'active' ? 'running' : 'starting'}`);
+    if (state.phase === 'uncertain') return fail('The last turn change was uncertain; the operator must check the turn order first');
+    saveCombat({ ...combatRules.idleCombat(), phase: 'initiative', startedAt: new Date().toISOString() });
+    return text({ phase: 'initiative', next: 'roll_initiative for the NPCs (npcOnly true, clearFirst false), ask players to roll, record_initiative each, then begin_combat' });
+  });
+
+server.tool('record_initiative',
+  "Put a PLAYER's own initiative roll into the turn order (the total they rolled; never roll it for them). "
+  + 'NPC initiative comes from roll_initiative. Works while the fight is starting, and for a player joining mid-fight.',
+  { token: z.string().min(1).describe('The player token id'), total: z.number().int().describe('The total the player rolled') },
+  async ({ token, total }) => {
+    try {
+      const state = loadCombat();
+      if (state.phase !== 'initiative' && state.phase !== 'active') return fail('No fight is starting; call start_initiative first');
+      const { tokens, characters, publication } = await readState();
+      const entry = combatRules.initiativeEntry({ tokenId: token, token: tokens[token], characters, total, pageId: publication.pageId });
+      // Mid-fight, keepTurn splices the entry in without rewinding whose turn it is.
+      await relayCommand({ action: 'mergeTurnOrder', entries: [entry], keepTurn: state.phase === 'active' });
+      return text({ recorded: String(tokens[token].name), initiative: total });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
+server.tool('begin_combat',
+  'Start round 1 once every visible player has initiative (record_initiative) and the NPCs have theirs (roll_initiative). '
+  + 'Sorts the order, highest first, and returns whose turn it is.',
+  {},
+  async () => {
+    try {
+      const state = loadCombat();
+      if (state.phase !== 'initiative') return fail(state.phase === 'active' ? 'Combat is already running' : 'Call start_initiative first');
+      const { tokens, characters } = await readState();
+      combatRules.checkBegin(await turnOrder(), tokens, characters);
+      await relayCommand({ action: 'mergeTurnOrder', entries: [] }); // sorts highest first
+      const order = await turnOrder();
+      const steps = combatRules.inPlay(order[0], tokens) ? 0 : combatRules.rotationsToNext(order, tokens);
+      for (let i = 0; i < steps; i++) await relayCommand({ action: 'advanceTurn' });
+      const live = await turnOrder();
+      const current = combatRules.describe(live[0], tokens, characters);
+      saveCombat({ ...state, phase: 'active', round: 1, current, firstId: combatRules.roundLeader(live, tokens) });
+      return text({ round: 1, current, order: live.filter((e: any) => combatRules.inPlay(e, tokens)).map((e: any) => ({ ...combatRules.describe(e, tokens, characters), initiative: Number(e.pr) })) });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
+server.tool('end_turn',
+  "End the current creature's turn and pass to the next one still in the fight. Pass expectedCurrent = the token id whose turn is "
+  + 'ending; it refuses if that is not whose turn it is, so a turn can never be skipped twice.',
+  { expectedCurrent: z.string().min(1) },
+  async ({ expectedCurrent }) => {
+    const state = loadCombat();
+    if (state.phase !== 'active') return fail('No combat is running');
+    let rotated = false;
+    try {
+      const { tokens, characters } = await readState();
+      const order = await turnOrder();
+      if (String(order[0]?.id) !== expectedCurrent) return fail(`It is not that creature's turn; the current turn is ${order[0] ? combatRules.describe(order[0], tokens, characters).name : 'nobody'}`);
+      const steps = combatRules.rotationsToNext(order, tokens);
+      rotated = true;
+      for (let i = 0; i < steps; i++) await relayCommand({ action: 'advanceTurn' });
+      const live = await turnOrder();
+      const current = combatRules.describe(live[0], tokens, characters);
+      let { round, firstId } = state;
+      if (!combatRules.inPlay({ id: firstId }, tokens)) firstId = combatRules.roundLeader(live, tokens);
+      const newRound = current.id === firstId;
+      if (newRound) round += 1;
+      saveCombat({ ...state, round, firstId, current });
+      return text({ round, current, newRound });
+    } catch (error) {
+      // A rotation may have partly landed: stop the loop's automatic NPC turns until someone looks.
+      if (rotated) saveCombat({ ...state, phase: 'uncertain', error: (error as Error).message });
+      return fail(`Turn change ${rotated ? 'uncertain' : 'refused'} (${(error as Error).message})${rotated ? '; the operator must check the turn order' : ''}`);
+    }
+  });
+
+server.tool('end_combat',
+  'End the fight and clear the turn order: when no enemy is left able or willing to fight (dead, fled, surrendered). '
+  + 'Refuses while living hostile NPCs remain, unless enemiesOutOfFight is true because they fled or surrendered.',
+  { reason: z.string().min(3).max(200), enemiesOutOfFight: z.boolean().default(false).describe('true when living enemies fled or surrendered') },
+  async ({ reason, enemiesOutOfFight }) => {
+    try {
+      const state = loadCombat();
+      if (state.phase === 'none') return fail('No fight is running');
+      const { tokens, characters } = await readState();
+      const hostiles = combatRules.livingHostiles(await turnOrder(), tokens, characters);
+      if (hostiles.length && !enemiesOutOfFight) return fail(`Still fighting: ${hostiles.join(', ')}. If they fled or surrendered, pass enemiesOutOfFight: true.`);
+      await relayCommand({ action: 'setTurnOrder', entries: [] });
+      saveCombat({ ...combatRules.idleCombat(), endedAt: new Date().toISOString(), reason });
+      return text({ ended: true, reason, livingEnemiesLeft: hostiles });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
 await server.connect(new StdioServerTransport());
+

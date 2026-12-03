@@ -64,6 +64,29 @@ over 12 cells. Each move is journalled in `data/dm-poc/agent-moves` before the w
 after; an unconfirmed move blocks further moves until someone inspects it. It works only on the
 active published scene of the test campaign.
 
+### Fights and hidden creatures (roll20-dm-agent server)
+
+The agent runs the turn order itself, through guarded tools; the raw turn-order tools stay denied.
+- `start_initiative` marks a fight starting; NPCs roll with `roll_initiative` (npcOnly); each player's own
+  roll goes in with `record_initiative` (refused for NPCs, needs a whole-number total).
+- `begin_combat` refuses until every visible player has initiative and an NPC is in, then sorts the order.
+- `end_turn(expectedCurrent)` refuses unless that token is the current turn, so a turn cannot be skipped
+  twice; it skips creatures that left play and counts rounds. A rotation that may have partly landed
+  marks the fight `uncertain`, which stops automatic NPC turns.
+- `end_combat` refuses while living hostile NPCs remain, unless they fled or surrendered.
+- `reveal_token` brings a hidden (GM-layer) NPC onto the board where it stands; `get_scene_grid` lists
+  hidden NPCs, which the rules keep out of narration until revealed.
+
+Fight state is kept in `data/dm-poc/agent-combat.json`. In agent mode the loop plays the current NPC's turn
+before queued player messages, at most 12 in a row, and pauses if a turn did not pass or was uncertain.
+In the DM window, `combat status` shows the state; after fixing the turn order by hand in Roll20,
+`combat resume` takes whoever is on top as current. To play an NPC turn by hand:
+`npx tsx scripts/agent-turn.ts --npc`.
+
+Live on the test campaign (2026-12-03): ambush (bandit revealed, initiative 18/14/6), bandit moved
+15 ft and hit, an out-of-turn action was refused, round 2 began on the bandit, the hero killed it and
+the agent ended the fight.
+
 ### Player stats come from the sheet
 
 The test campaign keeps player HP on the 2024 sheet (`set_pc_hp_source sheet`, field `hp`). On that

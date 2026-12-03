@@ -21,7 +21,8 @@ const repoRoot = fileURLToPath(new URL('../', import.meta.url));
 const MAX_OUTPUT_CHARS = 400_000;
 export const SERVER = 'roll20-dm';
 export const LOCAL_SERVER = 'roll20-dm-agent'; // scripts/agent-tools-server.ts: grid + guarded NPC movement
-export const LOCAL_TOOLS = Object.freeze(['get_scene_grid', 'move_npc']);
+export const LOCAL_TOOLS = Object.freeze(['get_scene_grid', 'move_npc', 'reveal_token',
+  'start_initiative', 'record_initiative', 'begin_combat', 'end_turn', 'end_combat']);
 
 // Read the board, roll dice, and apply results. Nothing here can wipe turn order, delete objects,
 // move tokens, switch campaigns or advance the turn.
