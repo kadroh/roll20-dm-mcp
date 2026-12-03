@@ -87,6 +87,27 @@ Live on the test campaign (2026-12-03): ambush (bandit revealed, initiative 18/1
 15 ft and hit, an out-of-turn action was refused, round 2 began on the bandit, the hero killed it and
 the agent ended the fight.
 
+### Enemy stat blocks and sheet resources (roll20-dm-agent server)
+
+**Enemies without a sheet** carry a checked stat block on the token, as the named value `stats`
+(GM-only notes, direct RTDB, no relay redeploy; `scripts/npc-stats.mjs`):
+- The map publisher writes one for every enemy spawn with an `opponentProfile` (journaled as
+  `statsWritten`, read back with the HP bar before it counts).
+- `get_npc_stats` returns it with the token's HP bar. For a standard creature with no block, the agent
+  records the published stats once with `record_npc_stats` (it refuses to replace a block, refuses
+  tokens with a sheet, and accepts only dice-only damage and real damage types).
+
+**Player resources** (`scripts/sheet-resources.mjs`): `get_sheet_resources` reads spell slots, hit dice,
+temporary HP, inspiration, exhaustion, death saves and class resources; `update_sheet_resource` spends
+or regains one (over-spending is refused); `take_rest` applies a 2024 short or long rest, never during a
+fight. Every write is read back. On the 2024 sheet a class-resource row (Rage...) refuses
+`setSheetItem` in every form; it is written through the computed property `repeating_resource` with
+`args: ["$<row>", "current", value]` (verified live 2026-12-03), after re-checking the row's name.
+Partial short-rest recoveries (a 2024 Barbarian's one Rage) are left to the agent's rules.
+
+Live on the test campaign (2026-12-03): the agent recorded the SRD Bandit on an ambush, spent Kekha's
+Rage on the sheet when she raged, ended the fight on a surrender and long-rested Rage back to 2/2.
+
 ### Player stats come from the sheet
 
 The test campaign keeps player HP on the 2024 sheet (`set_pc_hp_source sheet`, field `hp`). On that

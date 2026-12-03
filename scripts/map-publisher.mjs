@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { placementPlan } from './map-builder.mjs';
+import { profileStatBlock } from './npc-stats.mjs';
 import { compileWalls, fogSettings, WALL_STYLE, publicationWallStyle } from './map-visibility.mjs';
 import { validateImportedWalls } from './adventure-map-import.mjs';
 
@@ -82,6 +83,12 @@ export async function publishMap({ map, image, journal, save, adapter, importedW
       journal.stagedTokens[token.id] = value.id;
     });
     await adapter.verifyMarker(journal.stagedTokens[token.id], marker);
+    // An enemy with a known profile gets its stat block, so the agent DM reads real numbers (get_npc_stats).
+    const stats = token.side === 'enemy' && token.opponentProfile ? profileStatBlock(token.opponentProfile) : null;
+    journal.statsWritten ??= {};
+    if (stats && adapter.writeStats && !journal.statsWritten[token.id]) await write(`stats ${token.id}`, () => adapter.writeStats(journal.pageId, journal.stagedTokens[token.id], stats), () => {
+      journal.statsWritten[token.id] = stats.name;
+    });
   }
   journal.verified = true; await save(journal);
   return { pageId: journal.pageId, pageName, verified: true, stagedOnly: true, playerViewTestRequired: true };

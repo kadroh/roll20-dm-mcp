@@ -81,6 +81,6 @@ export function placementPlan(map) {
   const report = validateMap(map);
   return { previewOnly: true, name: map.name, widthSquares: report.width, heightSquares: report.height,
     scaleNumber: 5, scaleUnits: 'ft', cellPixels: 70,
-    tokens: map.spawns.map(point => ({ id: point.id, side: point.side, ...(point.assetId ? { assetId: point.assetId } : {}), left: (point.x + .5) * 70, top: (point.y + .5) * 70, width: 70, height: 70 })),
+    tokens: map.spawns.map(point => ({ id: point.id, side: point.side, ...(point.assetId ? { assetId: point.assetId } : {}), ...(point.opponentProfile ? { opponentProfile: point.opponentProfile } : {}), left: (point.x + .5) * 70, top: (point.y + .5) * 70, width: 70, height: 70 })),
     notes: ['No Roll20 page or character IDs are assigned.', 'No upload, token creation, lighting walls or player-page switch has occurred.'] };
 }

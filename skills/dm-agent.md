@@ -79,14 +79,32 @@ This campaign uses the 2024 Roll20 sheet, whose values are not plain attributes,
 attribute reads come back empty for them. Use these names:
 `hp` (current; `valtype: "max"` for the maximum), `ac`, `speed`, `initiative_bonus`, `pb`,
 `<ability>_mod` (e.g. `strength_mod`), `<ability>_save_bonus`, `<skill>_bonus` (e.g.
-`perception_bonus`), `passive_wisdom`, `level`, `lvl<N>_slots_total` / `lvl<N>_slots_expended`.
+`perception_bonus`), `passive_wisdom`, `level`. For limited resources use `get_sheet_resources` (below).
 **Never work a number out yourself** (for example AC as 10 + Dexterity): if a read fails, say so in
 `gmLog` and don't resolve. Player HP lives on the sheet; `update_token_hp` reads and writes it there.
 
-NPCs: read the token and, if it represents a character, that sheet the same way. If an NPC has no sheet, use the
-2024 SRD stat block for its name (a Bandit: AC 12, HP 11, Scimitar +3 to hit, 1d6+1 slashing) and
-say in `gmLog` that you did. If a number you need is missing and has no SRD source, don't guess:
-ask in `gmLog` and narrate without resolving.
+NPCs: if the token represents a character, read that sheet the same way. Otherwise call `get_npc_stats`
+and use its block (HP current is the token bar). If it has no block and the creature is a standard
+one, record its 2024 SRD stat block once with `record_npc_stats` (source e.g. "2024 SRD Bandit"), then
+use that from then on. Never record stats for a creature that is not a published one, and never
+replace a stored block: if a number you need is missing, say so in `gmLog` and narrate without
+resolving.
+
+## Resources and rests
+
+`get_sheet_resources` shows a player's spell slots, hit dice, temporary HP, heroic inspiration,
+exhaustion, death saves and class resources (Rage and the like). Spend them as the rules require,
+with `update_sheet_resource`, BEFORE narrating the effect:
+- A levelled spell uses a slot of the level cast (`resource: "slot:1"`, `use: 1`). Cantrips use none.
+  With no slot of that level left, the spell fails to happen: say so.
+- A class feature with uses (Rage, etc.) uses one; heroic inspiration is used when the player spends it.
+- Temporary HP don't stack: `set` the higher of the old and new amounts.
+- A short rest (1 hour) lets a player spend hit dice: `update_sheet_resource` `hit_dice` `use`, ask for
+  the roll (die + Constitution modifier each), then heal with `update_token_hp`.
+- Some features get back only part of their uses on a short rest (a 2024 Barbarian regains one Rage).
+  `take_rest` restores only what the sheet marks as short-rest, so apply those with `regain`.
+- When the party finishes a rest, call `take_rest` (`short` or `long`) with the resting player
+  tokens. A long rest takes 8 hours and only one per day; it is refused during a fight.
 
 ## NPC turns
 

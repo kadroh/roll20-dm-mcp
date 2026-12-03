@@ -4,7 +4,8 @@ import { resolve, join } from 'node:path';
 import sharp from 'sharp';
 import { dataPath } from '../src/dataDir.js';
 import { getActiveCampaign } from '../src/registry/campaigns.js';
-import { getRtTokenStatus, rtCreatePage } from '../src/bridge/roll20-rt.js';
+import { getRtTokenStatus, rtCreatePage, rtGet } from '../src/bridge/roll20-rt.js';
+import { rtGetTokenValues, rtSetTokenValue } from '../src/bridge/token-values.js';
 import { relayCommand, uploadArt } from '../src/bridge/roll20.js';
 // @ts-ignore Local offline modules are exercised by Vitest.
 import { renderMap, validateMap } from './map-builder.mjs';
@@ -94,6 +95,14 @@ try {
         configure: (pageId: string, plan: any) => relayCommand({ action: 'setPageProps', pageId,
           width: plan.widthSquares, height: plan.heightSquares, scale_number: 5, scale_units: 'ft', showgrid: true }),
         place: (graphic: any) => relayCommand({ action: 'createGraphic', ...graphic }),
+        // Stat block (token value "stats") and HP bar, both read back before the journal records them.
+        writeStats: async (pageId: string, tokenId: string, stats: any) => {
+          await rtSetTokenValue(tokenId, 'stats', stats, pageId);
+          await relayCommand({ action: 'setTokenProps', tokenId, props: { bar1_value: stats.hp, bar1_max: stats.hp } });
+          const stored = (await rtGetTokenValues(tokenId, pageId)).stats;
+          const token = await rtGet<any>(`graphics/page/${pageId}/${tokenId}`);
+          if (JSON.stringify(stored) !== JSON.stringify(stats) || Number(token?.bar1_max) !== stats.hp) throw new Error('Enemy stats did not verify');
+        },
         verify: async (saved: any, graphic: any, plan: any) => {
           const pages = await relayCommand<any[]>({ action: 'listPages' });
           const page = pages.find(item => item.id === saved.pageId);

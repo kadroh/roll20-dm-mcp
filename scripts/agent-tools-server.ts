@@ -30,6 +30,12 @@ const { TEST_CAMPAIGN } = await import('./map-publisher.mjs');
 const { terrain } = await import('./map-builder.mjs');
 // @ts-ignore
 const combatRules = await import('./agent-combat.mjs');
+// @ts-ignore Local module.
+const npcStats = await import('./npc-stats.mjs');
+// @ts-ignore Local module.
+const sheetRules = await import('./sheet-resources.mjs');
+const { rtGetTokenValues, rtSetTokenValue } = await import('../src/bridge/token-values.js');
+const { getPcSheetHp } = await import('../src/registry/campaigns.js');
 
 const JOURNALS = 'data/dm-poc/agent-moves';
 const text = (value: unknown) => ({ content: [{ type: 'text' as const, text: typeof value === 'string' ? value : JSON.stringify(value, null, 1) }] });
@@ -228,6 +234,172 @@ server.tool('end_combat',
       await relayCommand({ action: 'setTurnOrder', entries: [] });
       saveCombat({ ...combatRules.idleCombat(), endedAt: new Date().toISOString(), reason });
       return text({ ended: true, reason, livingEnemiesLeft: hostiles });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
+// ---- NPC stat blocks -------------------------------------------------------------------------
+// One token by id or unique exact name, on the visible or GM layer.
+function findToken(tokens: Record<string, any>, query: string, layers = ['objects', 'gmlayer']): [string, any] {
+  const q = query.trim().toLowerCase();
+  const matches = Object.entries(tokens).filter(([id, t]) => layers.includes(t?.layer) && (id === query || String(t.name ?? '').trim().toLowerCase() === q));
+  if (matches.length !== 1) throw new Error(matches.length ? 'Several tokens have that name; use its id' : 'No token with that name or id on this scene');
+  return matches[0];
+}
+const barNumber = (value: unknown) => (value === '' || value === null || value === undefined ? null : Number.isFinite(Number(value)) ? Number(value) : null);
+
+server.tool('get_npc_stats',
+  'The stat block stored on an NPC token (HP, AC, speed, initiative, saves, attacks), plus its current HP from the token bar. '
+  + 'Use these numbers for NPCs with no character sheet. stats is null when none is stored.',
+  { token: z.string().min(1).max(100).describe('Token id, or exact name if unique') },
+  async ({ token }) => {
+    try {
+      const { tokens, characters, publication } = await readState();
+      const [tokenId, t] = findToken(tokens, token);
+      if (combatRules.tokenKind(t, characters) !== 'npc') return fail('That is a player character; read its sheet with get_sheet_item');
+      const values = await rtGetTokenValues(tokenId, publication.pageId);
+      const stats = values[npcStats.STATS_KEY] ?? null;
+      return text({ id: tokenId, token: String(t.name ?? ''), hidden: t.layer === 'gmlayer', hp: { current: barNumber(t.bar1_value), max: barNumber(t.bar1_max) }, stats,
+        ...(stats ? {} : { note: 'No stat block stored. For a standard creature, record its SRD stats once with record_npc_stats.' }) });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
+server.tool('record_npc_stats',
+  'Store a stat block on an NPC token that has none, so every later turn uses the same numbers. Only for a standard creature '
+  + 'whose published stats you know (say which in source, e.g. "2024 SRD Bandit"). Refuses to replace a stored block. '
+  + 'Also sets the token HP bar to the block\'s hp when the bar is empty.',
+  {
+    token: z.string().min(1).max(100),
+    stats: z.object({
+      name: z.string(), source: z.string(), hp: z.number().int(), ac: z.number().int(), speed: z.number().int().optional(),
+      initiative: z.number().int().optional(), saves: z.record(z.string(), z.number().int()).optional(),
+      attacks: z.array(z.object({ name: z.string(), bonus: z.number().int().describe('Attack bonus'),
+        damage: z.string().describe('Dice only, e.g. "1d6+1"'), type: z.string().describe('Damage type, e.g. "slashing"'),
+        reach: z.number().int().optional(), range: z.number().int().optional(), longRange: z.number().int().optional() })).max(6),
+      traits: z.array(z.string()).max(6).optional(),
+    }),
+  },
+  async ({ token, stats }) => {
+    try {
+      const block = npcStats.normalizeStatBlock(stats);
+      const { tokens, characters, publication } = await readState();
+      const [tokenId, t] = findToken(tokens, token);
+      if (combatRules.tokenKind(t, characters) !== 'npc') return fail('Only NPC tokens take a stat block');
+      if (t.represents) return fail('This NPC has a character sheet; read it with get_sheet_item instead');
+      if ((await rtGetTokenValues(tokenId, publication.pageId))[npcStats.STATS_KEY]) return fail('This token already has a stat block; use get_npc_stats');
+      await rtSetTokenValue(tokenId, npcStats.STATS_KEY, block, publication.pageId);
+      const setBar = barNumber(t.bar1_max) === null;
+      if (setBar) await relayCommand({ action: 'setTokenProps', tokenId, props: { bar1_value: block.hp, bar1_max: block.hp } });
+      const stored = (await rtGetTokenValues(tokenId, publication.pageId))[npcStats.STATS_KEY];
+      if (JSON.stringify(stored) !== JSON.stringify(block)) return fail('The stat block did not read back; check the token before retrying');
+      return text({ recorded: block.name, id: tokenId, hpBarSet: setBar });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
+// ---- Character sheet resources -------------------------------------------------------------
+// The player character a token stands for: refuses NPCs and tokens with no sheet.
+function playerSheet(tokens: Record<string, any>, characters: Record<string, any>, query: string) {
+  const [tokenId, t] = findToken(tokens, query, ['objects']);
+  if (combatRules.tokenKind(t, characters) !== 'player') throw new Error(`${t.name ?? tokenId} is not a player character`);
+  if (!t.represents) throw new Error(`${t.name ?? tokenId}'s token is not linked to a character sheet`);
+  return { tokenId, name: String(t.name ?? tokenId), charId: String(t.represents) };
+}
+async function readSheet(charId: string, names: string[], valtype: 'current' | 'max' = 'current') {
+  const r = await relayCommand<any>({ action: 'getSheetItem', charId, names, valtype });
+  for (const name of r.failed ?? []) if (names.includes(name)) throw new Error(`Could not read ${name} from the sheet: ${r.reasons?.[name] ?? 'no reason given'}`);
+  return r.values as Record<string, unknown>;
+}
+async function sheetHp(charId: string) {
+  const field = getPcSheetHp()?.attribute;
+  if (!field) return null;
+  const [cur, max] = [(await readSheet(charId, [field]))[field], (await readSheet(charId, [field], 'max'))[field]];
+  return { field, current: Number(cur), max: Number(max) };
+}
+// Writes, then reads every field back. Throws listing what did not land; nothing is retried.
+// Class-resource rows refuse setSheetItem (live, 2026-12-03: "$N" form silently ignored, row id
+// "doesn't exist"), but the computed property takes [row, field, value]. rowNames (row -> name, from
+// the snapshot the plan came from) is checked just before each row write, in case the list reordered.
+const ROW_FIELD = /^repeating_resource_\$(\d+)_current$/;
+async function writeSheet(charId: string, writes: Record<string, any>, rowNames: Record<number, string> = {}) {
+  const names = Object.keys(writes);
+  if (!names.length) return;
+  const plain = Object.fromEntries(Object.entries(writes).filter(([name]) => !ROW_FIELD.test(name)));
+  if (Object.keys(plain).length) await relayCommand<any>({ action: 'setSheetItem', charId, attributes: plain, createAttr: false });
+  for (const [name, value] of Object.entries(writes)) {
+    const row = name.match(ROW_FIELD)?.[1];
+    if (row === undefined) continue;
+    const label = `repeating_resource_$${row}_name`, now = (await readSheet(charId, [label]))[label];
+    if (now !== rowNames[Number(row)]) throw new Error(`The sheet's resource list changed (row ${row} is now ${JSON.stringify(now)}); stopped before writing it. Read the resources again.`);
+    await relayCommand<any>({ action: 'setComputed', charId, property: 'repeating_resource', args: [`$${row}`, 'current', value] });
+  }
+  const back = await readSheet(charId, names);
+  const missed = names.filter(name => Number(back[name]) !== writes[name]);
+  if (missed.length) throw new Error(`Not confirmed on the sheet: ${missed.map(n => `${n} is ${JSON.stringify(back[n])}, wanted ${writes[n]}`).join('; ')}. `
+    + `The other fields were written. Check the sheet before retrying.`);
+}
+
+server.tool('get_sheet_resources',
+  'A player character\'s limited resources from their sheet: spell slots per level (total, expended), hit dice, temporary HP, '
+  + 'heroic inspiration, exhaustion, death saves, and class resources such as Rage (current, max, and whether a short or long rest restores it).',
+  { token: z.string().min(1).max(100).describe('The player character\'s token id or exact name') },
+  async ({ token }) => {
+    try {
+      const { tokens, characters } = await readState();
+      const pc = playerSheet(tokens, characters, token);
+      const snapshot = sheetRules.readSnapshot(await readSheet(pc.charId, sheetRules.snapshotFields()));
+      return text({ character: pc.name, hp: await sheetHp(pc.charId), ...snapshot });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
+server.tool('update_sheet_resource',
+  'Spend or restore one resource on a player\'s sheet, after the rules say so (a spell cast, Rage started, a hit die spent). '
+  + 'resource: "slot:<level>" (e.g. "slot:1"), "hit_dice", "temp_hp", "inspiration", "exhaustion", "death_save_successes", '
+  + '"death_save_failures", or a class resource\'s name from get_sheet_resources (e.g. "Rage"). Give exactly one of use (spend), '
+  + 'regain (get back, never past the maximum) or set. Spending more than is left is refused. HP itself goes through update_token_hp.',
+  {
+    token: z.string().min(1).max(100),
+    resource: z.string().min(1).max(60),
+    use: z.number().int().min(0).max(99).optional(),
+    regain: z.number().int().min(0).max(99).optional(),
+    set: z.number().int().min(0).max(99).optional(),
+  },
+  async ({ token, resource, use, regain, set }) => {
+    try {
+      const { tokens, characters } = await readState();
+      const pc = playerSheet(tokens, characters, token);
+      const snapshot = sheetRules.readSnapshot(await readSheet(pc.charId, sheetRules.snapshotFields()));
+      const plan = sheetRules.planResourceChange(snapshot, resource, { use, regain, set });
+      await writeSheet(pc.charId, plan.writes, Object.fromEntries(snapshot.resources.map((r: any) => [r.row, r.name])));
+      return text({ character: pc.name, now: plan.summary });
+    } catch (error) { return fail((error as Error).message); }
+  });
+
+server.tool('take_rest',
+  'Apply a short or long rest (2024 rules) to the listed player characters, once the party has actually rested. Short: class '
+  + 'resources that recharge on a short rest come back (hit dice are spent separately with update_sheet_resource, healing with '
+  + 'update_token_hp). Long: also full HP, temporary HP gone, all spell slots and hit dice back, death saves cleared, exhaustion -1. '
+  + 'Refused while a fight is running.',
+  {
+    kind: z.enum(['short', 'long']),
+    tokens: z.array(z.string().min(1).max(100)).min(1).max(8).describe('Token ids or exact names of the resting player characters'),
+  },
+  async ({ kind, tokens: who }) => {
+    try {
+      if (loadCombat().phase !== 'none') return fail('No rest during a fight');
+      const { tokens, characters } = await readState();
+      const pcs = who.map(query => playerSheet(tokens, characters, query));
+      const results: any[] = [];
+      for (const pc of pcs) {
+        try {
+          const snapshot = sheetRules.readSnapshot(await readSheet(pc.charId, sheetRules.snapshotFields()));
+          const hp = kind === 'long' ? await sheetHp(pc.charId) : null;
+          if (kind === 'long' && !hp) throw new Error('This campaign does not keep HP on the sheet; restore HP with update_token_hp');
+          const plan = sheetRules.planRest(kind, snapshot, hp);
+          await writeSheet(pc.charId, plan.writes, Object.fromEntries(snapshot.resources.map((r: any) => [r.row, r.name])));
+          results.push({ character: pc.name, restored: plan.summary });
+        } catch (error) { results.push({ character: pc.name, error: (error as Error).message }); }
+      }
+      const failed = results.some(r => r.error);
+      return failed ? { ...text({ kind, results }), isError: true } : text({ kind, results });
     } catch (error) { return fail((error as Error).message); }
   });
 

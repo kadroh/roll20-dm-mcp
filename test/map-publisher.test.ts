@@ -120,3 +120,27 @@ describe('lighting wall style', () => {
     expect(first.adapter.createWalls.mock.calls[0][1]).toEqual(walls);
   });
 });
+
+describe('enemy stat blocks at publication', () => {
+  it('writes each profiled enemy its stat block once, and leaves players alone', async () => {
+    const args: any = setup();
+    args.map.spawns.push({ id: 'enemy-1', side: 'enemy', opponentProfile: 'guard', x: 3, y: 3 });
+    let n = 0; args.adapter.place = vi.fn(async () => ({ id: `graphic-${++n}` }));
+    args.adapter.writeStats = vi.fn(async () => {});
+    await publishMap(args); await publishMap(args);
+    expect(args.adapter.writeStats).toHaveBeenCalledTimes(1);
+    const [pageId, tokenId, stats] = args.adapter.writeStats.mock.calls[0];
+    expect(pageId).toBe('page-1');
+    expect(tokenId).toBe(args.journal.stagedTokens['enemy-1']);
+    expect(stats).toMatchObject({ name: 'Guard', hp: 16, ac: 15, attacks: [{ bonus: 4, damage: '1d8+2' }] });
+    expect(args.journal.statsWritten).toEqual({ 'enemy-1': 'Guard' });
+  });
+  it('leaves the stats step pending when the write fails, so a rerun repeats it', async () => {
+    const args: any = setup();
+    args.map.spawns.push({ id: 'enemy-1', side: 'enemy', opponentProfile: 'archer', x: 3, y: 3 });
+    args.adapter.writeStats = vi.fn(async () => { throw new Error('Enemy stats did not verify'); });
+    await expect(publishMap(args)).rejects.toThrow('did not verify');
+    expect(args.journal.pending).toBe('stats enemy-1');
+    expect(args.journal.verified).toBeFalsy();
+  });
+});
