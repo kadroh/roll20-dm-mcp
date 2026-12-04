@@ -276,3 +276,12 @@ export const DRAW_SURFACE = {
 export const JOINED = new Set(['t', 'B', 'C', 'L', 'K', 'E', 'V', 'A', 'u', 'S', 'F', 'W']);
 // Round things cast round shadows; the rest cast boxes.
 export const ROUND = new Set(['T', 'b', 'k', 'R', 'P', 'W', 'G', 'Y', 'F']);
+
+// A drawn chair at (cx, cy), facing south when angle is 0 (backrest to the north), like pack chairs.
+export function drawChair(cx, cy, angle, c, style) {
+  const s = c * 0.3;
+  return `<g transform="rotate(${angle} ${f1(cx)} ${f1(cy)})">`
+    + rect(cx - s, cy - s * 0.7, 2 * s, s * 1.7, `rx="3" fill="${style.woodHue}" ${OUTLINE.replace('3', '2')}`)
+    + rect(cx - s, cy - s * 1.05, 2 * s, s * 0.45, `rx="2" fill="#2a1d12" stroke="#1c140c" stroke-width="2"`)
+    + '</g>';
+}

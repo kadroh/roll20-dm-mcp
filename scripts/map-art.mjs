@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { renderMap, validateMap, gmMarkers, terrain } from './map-builder.mjs';
 import { resolveStyle, seededRandom } from './map-art-style.mjs';
-import { DRAW, DRAW_SURFACE, JOINED, ROUND } from './map-art-objects.mjs';
+import { DRAW, DRAW_SURFACE, JOINED, ROUND, drawChair } from './map-art-objects.mjs';
 
 export const TEXTURE_DIR = fileURLToPath(new URL('../assets/textures/', import.meta.url));
 // Texture key -> how many squares one tile of it covers.
@@ -67,11 +67,14 @@ export const KIND_OF = {
   T: 'tree', b: 'bush', R: 'rock', t: 'table', B: 'bed', k: 'barrel', x: 'crate', C: 'counter', L: 'shelf', F: 'hearth',
   A: 'altar', W: 'well', Y: 'statue', P: 'pillar', K: 'cart', E: 'tent', V: 'stall', G: 'gravestone', h: 'barricade', u: 'rug',
 };
-// table-set: a table with its chairs, drawn wider than the table. table-dressing: things laid on a table.
-export const PROP_KINDS = [...new Set(Object.values(KIND_OF)), 'table-set', 'table-dressing', 'decor-outdoor', 'decor-indoor'];
+// chair: seats set beside tables (art facing south, backrest at the top). table-dressing and
+// shelf-dressing: things laid on tables and shelves.
+export const PROP_KINDS = [...new Set(Object.values(KIND_OF)), 'chair', 'table-dressing', 'shelf-dressing', 'decor-outdoor', 'decor-indoor'];
 const PROP_FILE = /\.(png|webp)$/i;
 
-// { kind: [{ href, size: [w, h], biomes?, tone? }] } for the kinds with usable files, or null when there is no pack.
+// { kind: [{ href, size: [w, h], box: [left, top, width, height], biomes?, walls?, tone? }] } for the
+// kinds with usable files, or null when there is no pack. box is where the drawing sits in the image
+// (fractions; the whole image when not given).
 export function loadPropPack(dir = PROP_DIR) {
   const manifestPath = join(dir, 'props.json');
   if (!existsSync(manifestPath)) return null;
@@ -84,11 +87,14 @@ export function loadPropPack(dir = PROP_DIR) {
       const path = typeof entry?.file === 'string' ? resolve(root, entry.file) : '';
       // Only image files inside the pack folder; a bad entry is skipped, not fatal.
       if (!path || !path.startsWith(root + sep) || !PROP_FILE.test(path) || !existsSync(path)) continue;
-      const size = Array.isArray(entry.size) && entry.size.length === 2 && entry.size.every(n => Number.isFinite(n) && n > 0 && n <= 8) ? entry.size : [1, 1];
+      const size = Array.isArray(entry.size) && entry.size.length === 2 && entry.size.every(n => Number.isFinite(n) && n > 0 && n <= 12) ? entry.size : [1, 1];
+      const box = Array.isArray(entry.box) && entry.box.length === 4 && entry.box.every(n => Number.isFinite(n) && n >= 0 && n <= 1)
+        && entry.box[2] > 0.02 && entry.box[3] > 0.02 && entry.box[0] + entry.box[2] <= 1.001 && entry.box[1] + entry.box[3] <= 1.001 ? entry.box : [0, 0, 1, 1];
+      const tags = name => Array.isArray(entry[name]) ? entry[name].filter(b => typeof b === 'string') : [];
       const type = /\.webp$/i.test(path) ? 'image/webp' : 'image/png';
-      const biomes = Array.isArray(entry.biomes) ? entry.biomes.filter(b => typeof b === 'string') : null;
-      usable.push({ href: `data:${type};base64,${readFileSync(path).toString('base64')}`, size,
-        ...(biomes?.length ? { biomes } : {}), ...(typeof entry.tone === 'string' ? { tone: entry.tone } : {}) });
+      usable.push({ href: `data:${type};base64,${readFileSync(path).toString('base64')}`, size, box,
+        ...(tags('biomes').length ? { biomes: tags('biomes') } : {}), ...(tags('walls').length ? { walls: tags('walls') } : {}),
+        ...(typeof entry.tone === 'string' ? { tone: entry.tone } : {}) });
     }
     if (usable.length) out[kind] = usable;
   }
@@ -358,48 +364,58 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
 
   // ---- Props: pack art by kind, with the biome's art and the adventure's wood tone preferred.
   const propRand = seededRandom(`props|${seedText}`);
+  // The art for this biome: its own if tagged for it, else the untagged art. A kind whose art is all
+  // tagged for other biomes has none here, and the drawn shape is used instead.
   const forBiome = list => {
     const own = list.filter(e => e.biomes?.includes(style.biome));
-    if (own.length) return own;
-    const general = list.filter(e => !e.biomes);
-    return general.length ? general : list;
+    return own.length ? own : list.filter(e => !e.biomes);
   };
-  const hasProp = kind => Boolean(props?.[kind]?.length);
+  const hasProp = kind => forBiome(props?.[kind] ?? []).length > 0;
   const pickProp = (kind, fits = () => true) => {
     const list = forBiome(props?.[kind] ?? []), fitting = list.filter(fits), from = fitting.length ? fitting : list;
-    const toned = from.filter(e => e.tone === style.woodTone);
-    const pool = toned.length && propRand() < 0.75 ? toned : from;
+    // Art made for these walls first, then the adventure's wood tone, mostly.
+    const walled = from.filter(e => e.walls?.includes(style.walls)), base = walled.length ? walled : from.filter(e => !e.walls).length ? from.filter(e => !e.walls) : from;
+    const toned = base.filter(e => e.tone === style.woodTone);
+    const pool = toned.length && propRand() < 0.75 ? toned : base;
     return pool.length ? pool[Math.floor(propRand() * pool.length)] : null;
   };
-  // A prop image centred on (cx, cy), w x h pixels before rotation.
-  const propImage = (entry, cx, cy, w, h, angle = 0) =>
-    `<image href="${entry.href}" x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet"${angle ? ` transform="rotate(${angle.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : ''}/>`;
-  // Art laid over a piece: made for its footprint if there is some, else repeated along the piece.
-  const fitArt = (kind, p, spread = [0, 0]) => {
-    const long = Math.max(p.w, p.h), short = Math.min(p.w, p.h);
-    const exactFit = e => Math.max(...e.size) === long + spread[0] && Math.min(...e.size) === short + spread[1];
-    const list = forBiome(props[kind]);
-    const entry = pickProp(kind, list.some(exactFit) ? exactFit : e => Math.min(...e.size) === short + spread[1]);
-    const exact = exactFit(entry);
-    const artLong = Math.max(...entry.size), artShort = Math.min(...entry.size);
-    const step = exact ? long : Math.min(long, Math.max(1, Math.round(artLong * short / artShort)));
-    const artAlong = entry.size[0] >= entry.size[1];
+  // A prop drawn so that its drawing (not the file, whose margins vary) fills a w x h box centred on
+  // (cx, cy), at most fill of it, turned by angle about the centre. w and h are before turning.
+  const placeArt = (entry, cx, cy, w, h, angle = 0, fill = 0.94) => {
+    const [bl, bt, bw, bh] = entry.box ?? [0, 0, 1, 1];
+    const aspect = entry.size[0] / entry.size[1];
+    // Image sized so the drawing's own width and height fit the box.
+    const scale = Math.min(w * fill / (bw * aspect), h * fill / bh);
+    const iw = scale * aspect, ih = scale;
+    const x = cx - (bl + bw / 2) * iw, y = cy - (bt + bh / 2) * ih;
+    return `<image href="${entry.href}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" preserveAspectRatio="none"${angle ? ` transform="rotate(${angle.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : ''}/>`;
+  };
+  const propImage = (entry, cx, cy, w, h, angle = 0) => placeArt(entry, cx, cy, w, h, angle, 1);
+  // The drawing's own long/short ratio, and whether it runs east-west.
+  const drawn = e => { const [, , bw, bh] = e.box ?? [0, 0, 1, 1], w = bw * e.size[0], h = bh * e.size[1]; return { ratio: Math.max(w, h) / Math.min(w, h), along: w >= h }; };
+  // Art laid over a piece: the art whose drawing best matches the piece's shape, repeated along a run
+  // that is longer than any one drawing.
+  const fitArt = (kind, p, fill = 0.94) => {
+    const long = Math.max(p.w, p.h), short = Math.min(p.w, p.h), ratio = long / short;
+    const score = e => { const r = drawn(e).ratio, n = Math.max(1, Math.round(ratio / r)); return Math.abs(Math.log(ratio / n / r)) + (n - 1) * 0.05; };
+    const list = forBiome(props[kind]), best = Math.min(...list.map(score));
+    const entry = pickProp(kind, e => score(e) <= best + 0.12);
+    const n = Math.max(1, Math.round(ratio / drawn(entry).ratio)), step = long / n, turn = drawn(entry).along === p.along ? 0 : 90;
     let out = '';
-    for (let at = 0; at < long; at += step) {
-      const n = Math.min(step, long - at);
-      const sx = p.along ? (p.x0 + at + n / 2) * c : p.cx, sy = p.along ? p.cy : (p.y0 + at + n / 2) * c;
-      const [w, h] = p.along ? [(n + (exact ? spread[0] : 0)) * c, (short + spread[1]) * c] : [(short + spread[1]) * c, (n + (exact ? spread[0] : 0)) * c];
-      out += artAlong === p.along ? propImage(entry, sx, sy, w, h) : propImage(entry, sx, sy, h, w, 90);
+    for (let k = 0; k < n; k++) {
+      const sx = p.along ? (p.x0 + step * (k + 0.5)) * c : p.cx, sy = p.along ? p.cy : (p.y0 + step * (k + 0.5)) * c;
+      const [w, h] = p.along ? [step * c, short * c] : [short * c, step * c];
+      out += turn ? placeArt(entry, sx, sy, h, w, 90, fill) : placeArt(entry, sx, sy, w, h, 0, fill);
     }
     return out;
   };
-  // Per-cell kinds: squares drawn across, and how the art may turn.
-  const CELL_ART = { tree: [1.6, 2.1, 'any'], bush: [1.15, 1.4, 'any'], rock: [0.9, 1.05, 'any'], barrel: [0.9, 0.95, 'quarter'],
-    crate: [0.9, 0.95, 'quarter'], statue: [1, 1, 'none'], pillar: [1, 1, 'none'], gravestone: [0.85, 1, 'none'] };
+  // Per-cell kinds: how many squares the drawing spans, and how the art may turn.
+  const CELL_ART = { tree: [2, 2.6, 'any'], bush: [1, 1.3, 'any'], rock: [0.75, 0.95, 'any'], barrel: [0.75, 0.8, 'quarter'],
+    crate: [0.75, 0.82, 'quarter'], statue: [0.9, 0.9, 'none'], pillar: [0.92, 0.92, 'none'], gravestone: [0.7, 0.8, 'none'] };
   const cellArt = (kind, p) => {
-    const [low, high, turn] = CELL_ART[kind] ?? [1, 1, 'none'], s = c * (low + propRand() * (high - low));
+    const [low, high, turn] = CELL_ART[kind] ?? [0.9, 0.9, 'none'], s = c * (low + propRand() * (high - low));
     const angle = turn === 'any' ? propRand() * 360 : turn === 'quarter' ? Math.floor(propRand() * 4) * 90 : 0;
-    return propImage(pickProp(kind), p.cx, p.cy, s, s, angle);
+    return placeArt(pickProp(kind), p.cx, p.cy, s, s, angle, 1);
   };
   const wallSide = (p, side) => {
     const cells = side === 'n' ? Array.from({ length: p.w }, (_, i) => [p.x0 + i, p.y0 - 1]) : side === 's' ? Array.from({ length: p.w }, (_, i) => [p.x0 + i, p.y0 + p.h])
@@ -486,7 +502,7 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
     if (hasProp('barricade')) {
       // One piece per square, drawn wide enough that neighbours join into one fence, turned to follow its line.
       const runsEastWest = tile(x - 1, y) === 'h' || tile(x + 1, y) === 'h' || !(tile(x, y - 1) === 'h' || tile(x, y + 1) === 'h');
-      body.push(propImage(pickProp('barricade'), (x + 0.5) * c, (y + 0.5) * c, c * 1.6, c * 1.6, (runsEastWest ? 0 : 90) + (propRand() < 0.5 ? 0 : 180)));
+      body.push(propImage(pickProp('barricade'), (x + 0.5) * c, (y + 0.5) * c, c * 1.15, c * 1.15, (runsEastWest ? 0 : 90) + (propRand() < 0.5 ? 0 : 180)));
       continue;
     }
     const i = c * 0.1;
@@ -503,24 +519,39 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
   if (used.has('S')) defs.push('<linearGradient id="stairs-shade-h" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>',
     '<linearGradient id="stairs-shade-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>');
 
-  // ---- 6. Objects.
+  // ---- 6. Objects. Tables are collected first so chairs can be set round them, under the tables' edges.
+  const objects = [], tables = [];
+  const piece = (x, y, w = 1, h = 1) => ({ x0: x, y0: y, w, h, X: x * c, Y: y * c, W: w * c, H: h * c, cx: (x + w / 2) * c, cy: (y + h / 2) * c, along: w >= h });
+  const againstWall = p => ['n', 's', 'e', 'w'].some(side => wallSide(p, side));
+  // A bed with its head against a wall where there is one (the art has its head at the top).
+  const bedArt = p => {
+    const long = Math.max(p.w, p.h), short = Math.min(p.w, p.h);
+    const ratio = long / short, best = Math.min(...forBiome(props.bed).map(e => Math.abs(Math.log(drawn(e).ratio / ratio))));
+    const entry = pickProp('bed', e => Math.abs(Math.log(drawn(e).ratio / ratio)) <= best + 0.1);
+    const headFirst = p.along ? wallSide(p, 'w') || !wallSide(p, 'e') : wallSide(p, 'n') || !wallSide(p, 's');
+    const angle = p.along ? (headFirst ? 270 : 90) : (headFirst ? 0 : 180);
+    return placeArt(entry, p.cx, p.cy, short * c, long * c, angle, 0.96);
+  };
+  const tableArt = p => {
+    let out = hasProp('table') ? fitArt('table', p) : DRAW.t(p, drawCtx(true));
+    if (hasProp('table') && hasProp('table-dressing') && propRand() < 0.75) out += fitArt('table-dressing', p, 0.8);
+    return out;
+  };
   const objectLetters = Object.keys(terrain).filter(t => terrain[t].group === 'object');
   for (const letter of objectLetters) {
     if (letter === 'O') continue;
     for (const p of piecesOf(letter)) {
       const kind = KIND_OF[letter], indoor = indoorAt(p.x0, p.y0);
-      if (letter === 't' && hasProp('table-set') && propRand() < ({ poor: 0.35, common: 0.6, rich: 0.75 })[style.wealth]) {
-        // A table with its chairs: art one or two squares wider than the table, centred on it.
-        const long = Math.max(p.w, p.h), short = Math.min(p.w, p.h);
-        const sets = forBiome(props['table-set']).filter(e => Math.max(...e.size) === long && [short + 1, short + 2].includes(Math.min(...e.size)));
-        if (sets.length) { body.push(fitArt('table-set', p, [0, Math.min(...sets[0].size) - short])); continue; }
-      }
+      if (letter === 't') { tables.push(p); objects.push(tableArt(p)); continue; }
+      if (letter === 'B' && hasProp('bed')) { objects.push(bedArt(p)); continue; }
+      // Campfire art for an open fire; a hearth against a wall is drawn as a fireplace.
+      if (letter === 'F' && againstWall(p)) { objects.push(DRAW.F(p, drawCtx(indoor))); continue; }
       if (kind && hasProp(kind)) {
-        body.push(JOINED.has(letter) ? fitArt(kind, p) : cellArt(kind, p));
-        if (letter === 't' && hasProp('table-dressing') && propRand() < 0.7) body.push(fitArt('table-dressing', p));
+        objects.push(JOINED.has(letter) ? fitArt(kind, p) : cellArt(kind, p));
+        if (letter === 'L' && hasProp('shelf-dressing')) objects.push(fitArt('shelf-dressing', p, 0.8));
         continue;
       }
-      body.push(DRAW[letter](p, drawCtx(indoor)));
+      objects.push(DRAW[letter](p, drawCtx(indoor)));
     }
   }
   // The generic obstacle: indoors a rectangular run is a table and anything else a crate or barrel;
@@ -536,23 +567,37 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
     }
     const xs = group.map(p => p.x), ys = group.map(p => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const one = (x, y, w = 1, h = 1) => ({ x0: x, y0: y, w, h, X: x * c, Y: y * c, W: w * c, H: h * c, cx: (x + w / 2) * c, cy: (y + h / 2) * c, along: w >= h });
     if (indoor && group.length > 1 && group.length === (x1 - x0 + 1) * (y1 - y0 + 1)) {
-      const p = one(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-      body.push(hasProp('table') ? fitArt('table', p) : DRAW.t(p, drawCtx(true)));
+      const p = piece(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+      tables.push(p);
+      objects.push(tableArt(p));
       continue;
     }
     for (const { x, y } of group) {
-      const p = one(x, y);
-      if (indoor) {
-        const kinds = ['crate', 'barrel'].filter(hasProp);
-        body.push(kinds.length ? cellArt(kinds[Math.floor(propRand() * kinds.length)], p) : DRAW.x(p, drawCtx(true)));
-      } else {
-        const kinds = ['tree', 'bush', 'rock'].filter(hasProp);
-        body.push(kinds.length ? cellArt(kinds[Math.floor(propRand() * kinds.length)], p) : DRAW.R(p, drawCtx(false)));
-      }
+      const p = piece(x, y);
+      const kinds = (indoor ? ['crate', 'barrel'] : ['tree', 'bush', 'rock']).filter(hasProp);
+      objects.push(kinds.length ? cellArt(kinds[Math.floor(propRand() * kinds.length)], p) : indoor ? DRAW.x(p, drawCtx(true)) : DRAW.R(p, drawCtx(false)));
     }
   }
+  // Chairs on free floor beside tables, facing them, pulled in a little. They are only decoration:
+  // the squares stay open floor.
+  const seated = new Set();
+  const freeFloor = (x, y) => (['f', 'a', 'u'].includes(tile(x, y)) || roomFloor.has(key(x, y))) && !seated.has(key(x, y));
+  const chairChance = { poor: 0.4, common: 0.6, rich: 0.8 }[style.wealth];
+  for (const p of tables) {
+    const spots = [];
+    for (let i = 0; i < p.w; i++) spots.push([p.x0 + i, p.y0 - 1, 0], [p.x0 + i, p.y0 + p.h, 180]);
+    for (let i = 0; i < p.h; i++) spots.push([p.x0 - 1, p.y0 + i, 270], [p.x0 + p.w, p.y0 + i, 90]);
+    for (const [x, y, angle] of spots) {
+      if (!freeFloor(x, y) || propRand() >= chairChance) continue;
+      seated.add(key(x, y));
+      // Facing the table: pulled toward it from the square's centre.
+      const pull = c * 0.18, dx = angle === 270 ? pull : angle === 90 ? -pull : 0, dy = angle === 0 ? pull : angle === 180 ? -pull : 0;
+      const cx = (x + 0.5) * c + dx, cy = (y + 0.5) * c + dy;
+      body.push(hasProp('chair') ? placeArt(pickProp('chair'), cx, cy, c * 0.62, c * 0.62, angle, 1) : drawChair(cx, cy, angle, c, style));
+    }
+  }
+  body.push(...objects);
 
   // ---- 7. Ground clutter: pack decor where there is some, small drawn touches by biome otherwise.
   // Walkable open squares only, small and flat.
@@ -566,10 +611,9 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
     for (const { x, y } of cellsWhere((_, x, y) => test(x, y))) {
       if (propRand() >= chance) continue;
       if (hasProp(kind)) {
-        // Drawn at the art's own footprint (pack art leaves room around a small item), capped at 1.5 squares.
-        const entry = pickProp(kind), scale = 0.85 + propRand() * 0.25;
-        const [w, h] = entry.size.map(n => Math.min(1.5, n) * c * scale);
-        body.push(propImage(entry, (x + 0.3 + propRand() * 0.4) * c, (y + 0.3 + propRand() * 0.4) * c, w, h, propRand() * 360));
+        // Small: the drawing spans a quarter to half a square, whatever the file's size.
+        const s = c * (0.28 + propRand() * 0.25);
+        body.push(placeArt(pickProp(kind), (x + 0.3 + propRand() * 0.4) * c, (y + 0.3 + propRand() * 0.4) * c, s, s, propRand() * 360, 1));
       } else if (kind === 'decor-outdoor') {
         const colors = DECOR_COLORS[style.decor] ?? DECOR_COLORS.meadow;
         for (let n = 0; n < 5; n++) body.push(`<circle cx="${((x + 0.25 + propRand() * 0.5) * c).toFixed(1)}" cy="${((y + 0.25 + propRand() * 0.5) * c).toFixed(1)}" r="${(c * (0.03 + propRand() * 0.03)).toFixed(1)}" fill="${colors[Math.floor(propRand() * colors.length)]}" opacity="0.9"/>`);

@@ -13,6 +13,7 @@ import 'dotenv/config';
 import {checkPlayerReadiness} from './player-readiness-client.mjs';
 import { mkdirSync, readFileSync, writeFileSync, renameSync, openSync, closeSync, unlinkSync } from 'node:fs';
 import { resolve, join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { createInterface } from 'node:readline';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
@@ -63,6 +64,10 @@ let memory = { history: [], seen: [] };
 try { memory = JSON.parse(readFileSync(memoryPath, 'utf8')); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 const seen = new Set(memory.seen);
 memory.checks ??= { pending: {}, consumed: [] };
+// This adventure's map look (see applyLook): fixed for the life of this memory, so a new adventure
+// gets a new one. DM_MAP_LOOK overrides it, e.g. with the adventure's name.
+memory.look ??= `adventure-${randomUUID().slice(0, 8)}`;
+const mapLook = process.env.DM_MAP_LOOK?.trim() || memory.look;
 const session = initSession(memory);
 const group = initGroup(session);
 const headers = { Authorization: `Bearer ${process.env.ROLL20_MCP_TOKEN}` };
@@ -352,7 +357,7 @@ async function drain() {
       if(activatedMap){const setup=await checkPlayerReadiness({group,repairMissingVision:true});if(!setup.ready)pause(setup.summary);}
       if (reply.structured.mapRequest && !activatedMap) {
         try {
-          const proposal = await saveMapRequest(reply.structured.mapRequest, message.key, resolve('outputs/dm-map-proposals'), memory.mapLayouts ?? []);
+          const proposal = await saveMapRequest(reply.structured.mapRequest, message.key, resolve('outputs/dm-map-proposals'), memory.mapLayouts ?? [], { look: mapLook });
           memory.mapLayouts = [...(memory.mapLayouts ?? []), { rows: proposal.rows }].slice(-10);
           save();
           console.log('Local map preview ready:', proposal.folder);

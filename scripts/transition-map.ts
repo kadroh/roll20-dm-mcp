@@ -60,7 +60,9 @@ try {
       const credential = JSON.parse(readFileSync(dataPath('roll20-upload-cache.json'), 'utf8'));
       if (!credential.cookies || !Object.keys(credential.cookies).length || !Number.isFinite(credential.harvestedAt) || Date.now() - credential.harvestedAt >= 8 * 60 * 60_000) throw new Error();
       stage = 'local map preparation';
-      const proposal = await saveMapRequest({ layout: map }, command.eventKey, resolve('outputs/dm-map-proposals'));
+      // The adventure's map look, from the DM loop's memory (see applyLook in dm-map-requests.mjs).
+      const look = process.env.DM_MAP_LOOK?.trim() || JSON.parse(readFileSync('data/dm-poc/memory.json', 'utf8')).look;
+      const proposal = await saveMapRequest({ layout: map }, command.eventKey, resolve('outputs/dm-map-proposals'), [], { look });
       mkdirSync(files.bundle, { recursive: true });
       for (const filename of readdirSync(proposal.folder)) copyFileSync(join(proposal.folder, filename), join(files.bundle, filename));
       journal = { eventKey: command.eventKey, approval: command.approval, members, sourceBundleId: source.bundleId,

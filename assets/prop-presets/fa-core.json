@@ -1,5 +1,5 @@
 {
-  "about": "Prop mapping for Forgotten Adventures' free !Core Mapmaking Pack (PNG), unzipped to assets/local/fa-core. Copy to assets/local/props.json.",
+  "about": "Prop mapping for Forgotten Adventures' free Core Mapmaking Pack (PNG parts), unzipped to assets/local/fa-core. Built by scripts/build-fa-props.mjs; copy to assets/local/props.json or run it with --install.",
   "props": {
     "table": [
       {
@@ -7,20 +7,55 @@
         "size": [
           4,
           2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.09,
+          0.24,
+          0.82,
+          0.52
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_F_2x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_E_2x1.png",
         "size": [
           2,
           1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.78
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_J_2x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_H_2x1.png",
         "size": [
           2,
           1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.79
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Ashen_K_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.01,
+          0.19,
+          0.99,
+          0.63
         ]
       },
       {
@@ -28,20 +63,55 @@
         "size": [
           3,
           2
+        ],
+        "tone": "Dark",
+        "box": [
+          0.11,
+          0.24,
+          0.76,
+          0.52
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Dark_H_2x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Dark_G_2x1.png",
         "size": [
           2,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Dark_J_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.01,
+          0,
+          0.99,
           1
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Light_A_4x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Light_B_3x2.png",
         "size": [
-          4,
+          3,
           2
+        ],
+        "tone": "Light",
+        "box": [
+          0.04,
+          0.24,
+          0.93,
+          0.52
         ]
       },
       {
@@ -49,20 +119,55 @@
         "size": [
           2,
           1
+        ],
+        "tone": "Light",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.78
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Light_K_2x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Light_J_2x1.png",
         "size": [
           2,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.01,
+          0,
+          0.99,
           1
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Red_E_2x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Red_B_3x2.png",
+        "size": [
+          3,
+          2
+        ],
+        "tone": "Red",
+        "box": [
+          0.04,
+          0.24,
+          0.93,
+          0.52
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Red_F_2x1.png",
         "size": [
           2,
           1
+        ],
+        "tone": "Red",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.78
         ]
       },
       {
@@ -70,20 +175,55 @@
         "size": [
           2,
           1
+        ],
+        "tone": "Red",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.8
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Walnut_B_3x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Walnut_A_4x2.png",
         "size": [
-          3,
+          4,
           2
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.09,
+          0.24,
+          0.82,
+          0.52
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Walnut_G_2x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Walnut_E_2x1.png",
         "size": [
           2,
           1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Rectangle_Tables/Table_Rectangle_Wood_Walnut_H_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.79
         ]
       },
       {
@@ -91,27 +231,2480 @@
         "size": [
           2,
           2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.19,
+          0.18,
+          0.64,
+          0.64
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Square_Tables/Table_Square_Wood_Dark_B1_2x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Square_Tables/Table_Square_Wood_Ashen_F3_1x1.png",
         "size": [
-          2,
-          2
+          1,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.11,
+          0.11,
+          0.8,
+          0.78
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Square_Tables/Table_Square_Wood_Light_C1_2x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Square_Tables/Table_Square_Wood_Dark_E3_1x1.png",
         "size": [
-          2,
-          2
+          1,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.11,
+          0.11,
+          0.8,
+          0.78
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Square_Tables/Table_Square_Wood_Red_D1_2x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Square_Tables/Table_Square_Wood_Light_E1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.11,
+          0.11,
+          0.79,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Square_Tables/Table_Square_Wood_Red_C2_2x2.png",
         "size": [
           2,
           2
+        ],
+        "tone": "Red",
+        "box": [
+          0.24,
+          0.24,
+          0.52,
+          0.52
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Square_Tables/Table_Square_Wood_Walnut_B1_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.19,
+          0.18,
+          0.64,
+          0.64
+        ]
+      }
+    ],
+    "chair": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Ashen_A_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.21,
+          0.21,
+          0.59,
+          0.59
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Ashen_E_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.21,
+          0.23,
+          0.58,
+          0.55
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Dark_A_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.21,
+          0.21,
+          0.59,
+          0.59
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Dark_E_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.21,
+          0.23,
+          0.58,
+          0.55
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Light_A_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.21,
+          0.21,
+          0.59,
+          0.59
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Light_E_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.21,
+          0.23,
+          0.58,
+          0.55
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Red_A_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.21,
+          0.21,
+          0.59,
+          0.59
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Red_E_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.21,
+          0.23,
+          0.58,
+          0.55
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Walnut_A_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.21,
+          0.21,
+          0.59,
+          0.59
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Seating/Chairs/Chair_Wood_Walnut_E_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.21,
+          0.23,
+          0.58,
+          0.55
+        ]
+      }
+    ],
+    "table-dressing": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A100_4x2.png",
+        "size": [
+          4,
+          2
+        ],
+        "box": [
+          0.09,
+          0.2,
+          0.81,
+          0.54
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A106_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.19,
+          0.19,
+          0.61,
+          0.61
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A111_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.22,
+          0.19,
+          0.59,
+          0.57
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A118_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.22,
+          0.2,
+          0.59,
+          0.57
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A123_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.27,
+          0.27,
+          0.49,
+          0.48
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A12_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.2,
+          0.19,
+          0.7,
+          0.67
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A135_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.13,
+          0.18,
+          0.78,
+          0.68
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A141_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.12,
+          0.14,
+          0.8,
+          0.72
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A147_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.23,
+          0.25,
+          0.52,
+          0.51
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A152_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.2,
+          0.21,
+          0.6,
+          0.6
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A159_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.13,
+          0.07,
+          0.78,
+          0.77
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A164_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.03,
+          0.24,
+          0.93,
+          0.59
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A170_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.23,
+          0.26,
+          0.59,
+          0.51
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A176_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.05,
+          0.28,
+          0.87,
+          0.44
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A182_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.09,
+          0.24,
+          0.77,
+          0.5
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A188_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.09,
+          0.08,
+          0.76,
+          0.89
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A193_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.14,
+          0.07,
+          0.76,
+          0.81
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A20_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.2,
+          0.14,
+          0.68,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A29_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.02,
+          0.28,
+          0.94,
+          0.48
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A36_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.13,
+          0.11,
+          0.74,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A41_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.13,
+          0.1,
+          0.77,
+          0.8
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A48_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.14,
+          0.12,
+          0.72,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A53_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.14,
+          0.09,
+          0.73,
+          0.85
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A59_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.14,
+          0.08,
+          0.72,
+          0.85
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A65_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.16,
+          0.16,
+          0.7,
+          0.68
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A70_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.04,
+          0.26,
+          0.9,
+          0.49
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A77_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.06,
+          0.25,
+          0.85,
+          0.5
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A82_3x2.png",
+        "size": [
+          3,
+          2
+        ],
+        "box": [
+          0.06,
+          0.23,
+          0.89,
+          0.51
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A89_3x2.png",
+        "size": [
+          3,
+          2
+        ],
+        "box": [
+          0.06,
+          0.25,
+          0.89,
+          0.5
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Table_Arrangements/Table_Arrangement_A94_3x2.png",
+        "size": [
+          3,
+          2
+        ],
+        "box": [
+          0.12,
+          0.24,
+          0.74,
+          0.5
+        ]
+      }
+    ],
+    "bed": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Ashen_A_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.04,
+          0.1,
+          0.95,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Ashen_A_CG_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.04,
+          0.1,
+          0.95,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Ashen_B_DB_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.04,
+          0.1,
+          0.95,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Ashen_C_DC_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.04,
+          0.11,
+          0.95,
+          0.81
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Ashen_D_DD_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.05,
+          0.14,
+          0.91,
+          0.77
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Dark_A_DE_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Dark",
+        "box": [
+          0.04,
+          0.1,
+          0.95,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Dark_B_DF_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Dark",
+        "box": [
+          0.04,
+          0.1,
+          0.95,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Dark_C_DG_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Dark",
+        "box": [
+          0.04,
+          0.11,
+          0.95,
+          0.81
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Light_A_AB_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Light",
+        "box": [
+          0.04,
+          0.1,
+          0.95,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Light_B_AC_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Light",
+        "box": [
+          0.04,
+          0.1,
+          0.95,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Light_C_AD_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Light",
+        "box": [
+          0.04,
+          0.11,
+          0.95,
+          0.81
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Single_Beds/Single_Bed_Green_Light_D_AE_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "tone": "Light",
+        "box": [
+          0.02,
+          0.13,
+          0.99,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Double_Beds/Double_Bed_Ashen_A_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.17,
+          0.08,
+          0.67,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Double_Beds/Double_Bed_Green_Ashen_B_DA_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.13,
+          0.08,
+          0.74,
+          0.87
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Double_Beds/Double_Bed_Green_Ashen_D_DC_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.18,
+          0.12,
+          0.65,
+          0.77
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Double_Beds/Double_Bed_Green_Dark_B_DE_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "tone": "Dark",
+        "box": [
+          0.17,
+          0.08,
+          0.67,
+          0.82
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Double_Beds/Double_Bed_Green_Light_A_AA_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "tone": "Light",
+        "box": [
+          0.13,
+          0.08,
+          0.74,
+          0.87
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Bedding/Beds/Double_Beds/Double_Bed_Green_Light_C_AC_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "tone": "Light",
+        "box": [
+          0.17,
+          0.09,
+          0.67,
+          0.81
+        ]
+      }
+    ],
+    "counter": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Ashen_A1_5x1.png",
+        "size": [
+          5,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.13,
+          0.24,
+          0.67,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Ashen_A1_Rusty_5x1.png",
+        "size": [
+          5,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.13,
+          0.24,
+          0.67,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Ashen_A2_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.21,
+          0.24,
+          0.63,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Ashen_A2_Rusty_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.21,
+          0.24,
+          0.63,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Dark_A1_5x1.png",
+        "size": [
+          5,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.13,
+          0.24,
+          0.67,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Dark_A2_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.21,
+          0.24,
+          0.63,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Light_A1_5x1.png",
+        "size": [
+          5,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.13,
+          0.24,
+          0.67,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Light_A2_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.21,
+          0.24,
+          0.63,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Red_A1_5x1.png",
+        "size": [
+          5,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.13,
+          0.24,
+          0.67,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Red_A2_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.21,
+          0.24,
+          0.63,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Walnut_A1_5x1.png",
+        "size": [
+          5,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.13,
+          0.24,
+          0.67,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Tables/Bars_and_Counters/Bar_Wood_Walnut_A2_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.21,
+          0.24,
+          0.63,
+          0.74
+        ]
+      }
+    ],
+    "shelf": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Ashen_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Ashen_C_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.1,
+          0.18,
+          0.8,
+          0.66
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Dark_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Dark_C_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.1,
+          0.18,
+          0.8,
+          0.66
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Light_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Light_C_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.1,
+          0.18,
+          0.8,
+          0.66
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Red_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Red_C_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.1,
+          0.18,
+          0.8,
+          0.66
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Walnut_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Shelves/Shelf_Wood_Walnut_C_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.1,
+          0.18,
+          0.8,
+          0.66
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Cupboards_and_Wardrobes/Cupboard_Wood_Ashen_A1_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.12,
+          0.26,
+          0.77,
+          0.49
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Cupboards_and_Wardrobes/Cupboard_Wood_Ashen_G3_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.24,
+          0.3,
+          0.52,
+          0.42
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Cupboards_and_Wardrobes/Cupboard_Wood_Dark_F3_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.24,
+          0.29,
+          0.52,
+          0.43
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Cupboards_and_Wardrobes/Cupboard_Wood_Light_E2_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.12,
+          0.29,
+          0.77,
+          0.43
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Cupboards_and_Wardrobes/Cupboard_Wood_Red_D1_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.12,
+          0.26,
+          0.77,
+          0.49
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Cupboards_and_Wardrobes/Cupboard_Wood_Walnut_B2_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.12,
+          0.28,
+          0.77,
+          0.45
+        ]
+      }
+    ],
+    "shelf-dressing": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A10_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.2,
+          0.33,
+          0.64,
+          0.3
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A14_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.09,
+          0.33,
+          0.82,
+          0.32
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A19_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.1,
+          0.4,
+          0.79,
+          0.26
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A22_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.16,
+          0.34,
+          0.7,
+          0.5
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A27_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.12,
+          0.41,
+          0.78,
+          0.22
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A31_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.16,
+          0.38,
+          0.68,
+          0.25
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A35_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.17,
+          0.34,
+          0.65,
+          0.25
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A3_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.08,
+          0.38,
+          0.91,
+          0.31
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A44_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.18,
+          0.35,
+          0.64,
+          0.21
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A48_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.18,
+          0.36,
+          0.66,
+          0.24
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A52_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.11,
+          0.28,
+          0.76,
+          0.28
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A56_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.13,
+          0.32,
+          0.76,
+          0.28
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A60_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.12,
+          0.35,
+          0.77,
+          0.25
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A65_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.02,
+          0.41,
+          0.96,
+          0.22
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A69_3x1.png",
+        "size": [
+          3,
+          1
+        ],
+        "box": [
+          0.04,
+          0.17,
+          0.96,
+          0.68
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Clutter/!Arranged_Clutter/Shelf_Arrangements/Shelf_Arrangement_A74_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.07,
+          0.25,
+          0.87,
+          0.49
+        ]
+      }
+    ],
+    "hearth": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Lightsources/Campfires_and_Firepits/Campfire_Wood_Ashen_Lit_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.08,
+          0.02,
+          0.85,
+          0.97
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Lightsources/Campfires_and_Firepits/Campfire_Wood_Ashen_Stone_Earthy_Lit_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.02,
+          0.05,
+          0.97,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Lightsources/Campfires_and_Firepits/Campfire_Wood_Dark_Lit_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.08,
+          0.02,
+          0.85,
+          0.97
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Lightsources/Campfires_and_Firepits/Campfire_Wood_Dark_Stone_Sandstone_Lit_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.02,
+          0.05,
+          0.97,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Lightsources/Campfires_and_Firepits/Campfire_Wood_Light_Stone_Slate_Lit_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Light",
+        "box": [
+          0.02,
+          0.09,
+          0.97,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Lightsources/Campfires_and_Firepits/Campfire_Wood_Red_Lit_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.08,
+          0.02,
+          0.85,
+          0.97
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Lightsources/Campfires_and_Firepits/Campfire_Wood_Red_Stone_Redrock_Lit_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Red",
+        "box": [
+          0.02,
+          0.05,
+          0.97,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Lightsources/Campfires_and_Firepits/Campfire_Wood_Walnut_Lit_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.08,
+          0.02,
+          0.85,
+          0.97
+        ]
+      }
+    ],
+    "altar": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Earthy_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.06,
+          0.05,
+          0.88,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Earthy_F_Runner_Green_B_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.07,
+          0.04,
+          0.85,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Redrock_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.06,
+          0.05,
+          0.88,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Redrock_F_Runner_Green_B_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.07,
+          0.04,
+          0.85,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Sandstone_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.06,
+          0.05,
+          0.88,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Sandstone_F_Runner_Green_B_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.07,
+          0.04,
+          0.85,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Slate_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.06,
+          0.05,
+          0.88,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Slate_F_Runner_Green_B_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.07,
+          0.04,
+          0.85,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Volcanic_A_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.06,
+          0.05,
+          0.88,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Furniture/Altars/Altar_Stone_Volcanic_F_Runner_Green_B_2x1.png",
+        "size": [
+          2,
+          1
+        ],
+        "box": [
+          0.07,
+          0.04,
+          0.85,
+          0.92
+        ]
+      }
+    ],
+    "well": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Water_Structures/Wells/Well_Stone_Earthy_A_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.14,
+          0.14,
+          0.72,
+          0.72
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Water_Structures/Wells/Well_Stone_Earthy_D2_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.18,
+          0.16,
+          0.65,
+          0.69
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Water_Structures/Wells/Well_Stone_Redrock_D1_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.21,
+          0.21,
+          0.59,
+          0.59
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Water_Structures/Wells/Well_Stone_Sandstone_C2_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.16,
+          0.11,
+          0.71,
+          0.75
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Water_Structures/Wells/Well_Stone_Slate_C1_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.17,
+          0.17,
+          0.66,
+          0.66
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Water_Structures/Wells/Well_Stone_Volcanic_B_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.24,
+          0.24,
+          0.53,
+          0.53
+        ]
+      }
+    ],
+    "pillar": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Stone/Pillar_Brick_Earthy_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "stone",
+          "brick",
+          "cave"
+        ],
+        "box": [
+          0.28,
+          0.28,
+          0.43,
+          0.43
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Stone/Pillar_Brick_Redrock_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "stone",
+          "brick",
+          "cave"
+        ],
+        "box": [
+          0.28,
+          0.28,
+          0.43,
+          0.43
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Stone/Pillar_Brick_Sandstone_A2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "stone",
+          "brick",
+          "cave"
+        ],
+        "box": [
+          0.28,
+          0.28,
+          0.44,
+          0.44
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Stone/Pillar_Brick_Slate_A2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "stone",
+          "brick",
+          "cave"
+        ],
+        "box": [
+          0.28,
+          0.28,
+          0.44,
+          0.44
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Wood/Pillar_Wood_Ashen_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "wood"
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.34,
+          0.34,
+          0.33,
+          0.33
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Wood/Pillar_Wood_Ashen_K2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "wood"
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.27,
+          0.27,
+          0.47,
+          0.46
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Wood/Pillar_Wood_Dark_G4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "wood"
+        ],
+        "tone": "Dark",
+        "box": [
+          0.18,
+          0.18,
+          0.65,
+          0.65
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Wood/Pillar_Wood_Light_E3_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "wood"
+        ],
+        "tone": "Light",
+        "box": [
+          0.34,
+          0.33,
+          0.33,
+          0.33
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Wood/Pillar_Wood_Red_C7_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "wood"
+        ],
+        "tone": "Red",
+        "box": [
+          0.4,
+          0.34,
+          0.21,
+          0.33
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Wood/Pillar_Wood_Walnut_B4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "wood"
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.34,
+          0.34,
+          0.33,
+          0.33
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Marble/Pillar_Topdown_Marble_Black_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "marble"
+        ],
+        "box": [
+          0.37,
+          0.37,
+          0.26,
+          0.26
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Marble/Pillar_Topdown_Marble_Black_I4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "marble"
+        ],
+        "box": [
+          0.11,
+          0.12,
+          0.78,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Marble/Pillar_Topdown_Marble_Green_G1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "marble"
+        ],
+        "box": [
+          0.33,
+          0.33,
+          0.34,
+          0.34
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Building/Pillars/Marble/Pillar_Topdown_Marble_White_D1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "walls": [
+          "marble"
+        ],
+        "box": [
+          0.41,
+          0.41,
+          0.19,
+          0.19
+        ]
+      }
+    ],
+    "cart": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Ashen_Filled_A1_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Ashen_Filled_A4_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Ashen_Filled_B4_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Dark_Filled_A3_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Dark",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Dark_Filled_B1_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Dark",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Dark_Filled_B4_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Dark",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Light_Filled_A2_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Light",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Filled/Cart_Wood_Light_Filled_B2_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Light",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Cart_Wood_Ashen_A1_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Cart_Wood_Ashen_Rusty_C1_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.13,
+          0.01,
+          0.74,
+          0.98
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Cart_Wood_Light_A1_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Light",
+        "box": [
+          0.09,
+          0.01,
+          0.83,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Vehicles/Carts_and_Wagons/Cart_Wood_Red_C1_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Red",
+        "box": [
+          0.13,
+          0.01,
+          0.74,
+          0.98
+        ]
+      }
+    ],
+    "tent": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Blue_A1_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "box": [
+          0.15,
+          0.08,
+          0.71,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Green_A1_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "box": [
+          0.15,
+          0.08,
+          0.71,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Olive_A2_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "box": [
+          0.15,
+          0.08,
+          0.71,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Red_A2_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "tone": "Red",
+        "box": [
+          0.15,
+          0.08,
+          0.71,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Stitched_Camouflage_B1_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Stripped_Black_Yellow_A2_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "box": [
+          0.15,
+          0.08,
+          0.71,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Stripped_Blue_Tan_A2_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "box": [
+          0.15,
+          0.08,
+          0.71,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Stripped_Green_Yellow_A1_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "box": [
+          0.15,
+          0.08,
+          0.71,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Stripped_Red_Tan_A1_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "tone": "Red",
+        "box": [
+          0.15,
+          0.08,
+          0.71,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part2_v1.07/FA_Assets/!Core_Settlements/Structures/Shelters/Tents/Tent_Cloth_Stripped_Red_Tan_N1_2x3.png",
+        "size": [
+          2,
+          3
+        ],
+        "tone": "Red",
+        "box": [
+          0.01,
+          0.16,
+          0.99,
+          0.68
+        ]
+      }
+    ],
+    "gravestone": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Earthy_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.15,
+          0.41,
+          0.7,
+          0.18
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Earthy_C2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.16,
+          0.42,
+          0.69,
+          0.17
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Redrock_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.15,
+          0.41,
+          0.7,
+          0.18
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Redrock_C2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.16,
+          0.42,
+          0.69,
+          0.17
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Sandstone_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.15,
+          0.41,
+          0.7,
+          0.18
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Sandstone_C2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.16,
+          0.42,
+          0.69,
+          0.17
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Slate_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.15,
+          0.41,
+          0.7,
+          0.18
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Slate_C2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.16,
+          0.42,
+          0.69,
+          0.17
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Volcanic_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.15,
+          0.41,
+          0.7,
+          0.18
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Burial_and_Graves/Tombstones/Tombstone_Stone_Volcanic_C2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.16,
+          0.42,
+          0.69,
+          0.17
         ]
       }
     ],
@@ -121,6 +2714,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
         ]
       },
       {
@@ -128,6 +2728,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.11,
+          0.27,
+          0.79,
+          0.47
         ]
       },
       {
@@ -135,6 +2742,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
         ]
       },
       {
@@ -142,6 +2756,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.11,
+          0.27,
+          0.79,
+          0.47
         ]
       },
       {
@@ -149,6 +2770,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Light",
+        "box": [
+          0.11,
+          0.27,
+          0.79,
+          0.47
         ]
       },
       {
@@ -156,6 +2784,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Red",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
         ]
       },
       {
@@ -163,6 +2798,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Red",
+        "box": [
+          0.11,
+          0.27,
+          0.79,
+          0.47
         ]
       },
       {
@@ -170,6 +2812,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.1,
+          0.23,
+          0.8,
+          0.54
         ]
       }
     ],
@@ -179,34 +2828,41 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.76
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Ashen_B_1x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Ashen_C_1x1.png",
         "size": [
           1,
           1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.76
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Ashen_D_1x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Dark_B_1x1.png",
         "size": [
           1,
           1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Dark_A_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Dark_C_1x1.png",
-        "size": [
-          1,
-          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.76
         ]
       },
       {
@@ -214,13 +2870,13 @@
         "size": [
           1,
           1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Light_B_1x1.png",
-        "size": [
-          1,
-          1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.09,
+          0.09,
+          0.82,
+          0.82
         ]
       },
       {
@@ -228,308 +2884,55 @@
         "size": [
           1,
           1
-        ]
-      }
-    ],
-    "tree": [
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A1_6x6.png",
-        "size": [
-          6,
-          6
+        ],
+        "tone": "Light",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.76
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A3_6x5.png",
-        "size": [
-          6,
-          5
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_B1_5x5.png",
-        "size": [
-          5,
-          5
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_B3_5x5.png",
-        "size": [
-          5,
-          5
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C1_5x5.png",
-        "size": [
-          5,
-          5
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C4_5x5.png",
-        "size": [
-          5,
-          5
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C6_3x3.png",
-        "size": [
-          3,
-          3
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D1_5x5.png",
-        "size": [
-          5,
-          5
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D3_5x5.png",
-        "size": [
-          5,
-          5
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D6_3x3.png",
-        "size": [
-          3,
-          3
-        ]
-      }
-    ],
-    "bush": [
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_A1_1x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Red_A_1x1.png",
         "size": [
           1,
           1
+        ],
+        "tone": "Red",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.76
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_A5_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_B4_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_C3_1x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Red_D_1x1.png",
         "size": [
           1,
           1
+        ],
+        "tone": "Red",
+        "box": [
+          0.09,
+          0.09,
+          0.82,
+          0.82
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_D2_1x1.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Decor/Storage/Barrels/Barrel_Wood_Walnut_B_1x1.png",
         "size": [
           1,
           1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_D6_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_E4_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_F2_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      }
-    ],
-    "rock": [
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_C13_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_C18_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_C24_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_D11_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_D16_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_D5_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Mossy_C11_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Mossy_C21_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Mossy_C31_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Mossy_D1_2x2.png",
-        "size": [
-          2,
-          2
-        ]
-      }
-    ],
-    "decor-outdoor": [
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Purple_A1_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Purple_E4_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Red_A1_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Red_E4_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_White_A1_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_White_E4_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Yellow_A1_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Yellow_E4_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green1_A10_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green1_A4_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green2_A16_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green3_A10_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green3_A4_1x1.png",
-        "size": [
-          1,
-          1
-        ]
-      },
-      {
-        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Multicolor1_A16_1x1.png",
-        "size": [
-          1,
-          1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.12,
+          0.12,
+          0.76,
+          0.76
         ]
       }
     ],
@@ -539,13 +2942,41 @@
         "size": [
           2,
           2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.2,
+          0.22,
+          0.6,
+          0.52
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Combat/Barricades/Barricade_Spike_Ashen_B2_2x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Combat/Barricades/Barricade_Spike_Ashen_C1_2x2.png",
         "size": [
           2,
           2
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.25,
+          0.26,
+          0.5,
+          0.46
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Combat/Barricades/Barricade_Spike_Bilateral_Dark_A1_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "tone": "Dark",
+        "box": [
+          0.08,
+          0.12,
+          0.83,
+          0.77
         ]
       },
       {
@@ -553,27 +2984,1882 @@
         "size": [
           2,
           2
+        ],
+        "tone": "Dark",
+        "box": [
+          0.2,
+          0.22,
+          0.6,
+          0.52
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Combat/Barricades/Barricade_Spike_Dark_B2_2x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Combat/Barricades/Barricade_Spike_Dark_C1_2x2.png",
         "size": [
           2,
           2
+        ],
+        "tone": "Dark",
+        "box": [
+          0.25,
+          0.26,
+          0.5,
+          0.46
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Combat/Barricades/Barricade_Spike_Light_A1_2x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Combat/Barricades/Barricade_Spike_Light_B1_2x2.png",
         "size": [
           2,
           2
+        ],
+        "tone": "Light",
+        "box": [
+          0.03,
+          0.17,
+          0.92,
+          0.52
+        ]
+      }
+    ],
+    "tree": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A1_6x6.png",
+        "size": [
+          6,
+          6
+        ],
+        "box": [
+          0.04,
+          0.05,
+          0.93,
+          0.92
         ]
       },
       {
-        "file": "fa-core/Core_Mapmaking_Pack_Part1_v1.14/FA_Assets/!Core_Settlements/Combat/Barricades/Barricade_Spike_Light_B2_2x2.png",
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_A3_6x5.png",
+        "size": [
+          6,
+          5
+        ],
+        "box": [
+          0.05,
+          0.01,
+          0.89,
+          0.96
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_B1_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "box": [
+          0.04,
+          0.03,
+          0.92,
+          0.94
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_B3_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "box": [
+          0.05,
+          0.07,
+          0.92,
+          0.83
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C1_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "box": [
+          0.03,
+          0.05,
+          0.91,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "box": [
+          0.03,
+          0.05,
+          0.95,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_C6_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "box": [
+          0.09,
+          0.04,
+          0.84,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D1_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "box": [
+          0.04,
+          0.01,
+          0.95,
+          0.97
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D3_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "box": [
+          0,
+          0.02,
+          0.99,
+          0.97
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Green_D6_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "box": [
+          0.05,
+          0.02,
+          0.88,
+          0.93
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Multicolor1_A1_6x6.png",
+        "size": [
+          6,
+          6
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.04,
+          0.05,
+          0.93,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Multicolor1_B2_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.07,
+          0.08,
+          0.87,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Multicolor1_C4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.03,
+          0.05,
+          0.95,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Multicolor1_D2_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Red_A1_6x6.png",
+        "size": [
+          6,
+          6
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "tone": "Red",
+        "box": [
+          0.04,
+          0.05,
+          0.93,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Red_B2_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "tone": "Red",
+        "box": [
+          0.07,
+          0.08,
+          0.87,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Red_C4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "tone": "Red",
+        "box": [
+          0.03,
+          0.05,
+          0.95,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Red_D2_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "tone": "Red",
+        "box": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Yellow_A1_6x6.png",
+        "size": [
+          6,
+          6
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.04,
+          0.05,
+          0.93,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Yellow_B2_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.07,
+          0.08,
+          0.87,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Yellow_C4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.03,
+          0.05,
+          0.95,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Tree_Yellow_D2_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0,
+          0,
+          1,
+          1
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A10_8x9.png",
+        "size": [
+          8,
+          9
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.02,
+          0.05,
+          0.95,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_A6_8x8.png",
+        "size": [
+          8,
+          8
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.02,
+          0,
+          0.96,
+          1
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_B2_11x10.png",
+        "size": [
+          11,
+          10
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.01,
+          0.03,
+          0.99,
+          0.93
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Ashen_B8_10x11.png",
+        "size": [
+          10,
+          11
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Ashen",
+        "box": [
+          0,
+          0.01,
+          1,
+          0.97
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_A4_8x9.png",
+        "size": [
+          8,
+          9
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Dark",
+        "box": [
+          0.03,
+          0.04,
+          0.94,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_B10_8x9.png",
+        "size": [
+          8,
+          9
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Dark",
+        "box": [
+          0.02,
+          0.04,
+          0.95,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Dark_B6_8x8.png",
+        "size": [
+          8,
+          8
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Dark",
+        "box": [
+          0.02,
+          0,
+          0.96,
+          1
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_A2_11x10.png",
+        "size": [
+          11,
+          10
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Light",
+        "box": [
+          0.01,
+          0.03,
+          0.99,
+          0.93
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_A8_10x11.png",
+        "size": [
+          10,
+          11
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Light",
+        "box": [
+          0,
+          0.01,
+          1,
+          0.96
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Trees/Bare_Trees/Bare_Tree_Light_B4_8x9.png",
+        "size": [
+          8,
+          9
+        ],
+        "biomes": [
+          "winter",
+          "swamp",
+          "dungeon",
+          "volcanic"
+        ],
+        "tone": "Light",
+        "box": [
+          0.02,
+          0.02,
+          0.91,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Large_A1_4x4.png",
+        "size": [
+          4,
+          4
+        ],
+        "biomes": [
+          "mountain",
+          "winter"
+        ],
+        "box": [
+          0.07,
+          0.08,
+          0.87,
+          0.83
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Medium_A1_3x3.png",
+        "size": [
+          3,
+          3
+        ],
+        "biomes": [
+          "mountain",
+          "winter"
+        ],
+        "box": [
+          0.15,
+          0.18,
+          0.71,
+          0.64
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Flora/Trees/Fir_Tree_Green_Small_A1_2x2.png",
         "size": [
           2,
           2
+        ],
+        "biomes": [
+          "mountain",
+          "winter"
+        ],
+        "box": [
+          0.25,
+          0.24,
+          0.5,
+          0.53
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Green1_A1_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "box": [
+          0.13,
+          0.07,
+          0.85,
+          0.87
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Green1_B4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "box": [
+          0.06,
+          0,
+          0.86,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Green2_A1_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "box": [
+          0.13,
+          0.07,
+          0.85,
+          0.87
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Green2_B4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "box": [
+          0.06,
+          0,
+          0.86,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Multicolor1_A1_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "box": [
+          0.13,
+          0.07,
+          0.85,
+          0.87
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Multicolor1_B4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "box": [
+          0.06,
+          0,
+          0.86,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Multicolor2_A1_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "box": [
+          0.13,
+          0.07,
+          0.85,
+          0.87
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Multicolor2_B4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "box": [
+          0.06,
+          0,
+          0.86,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Red_A1_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "tone": "Red",
+        "box": [
+          0.13,
+          0.07,
+          0.85,
+          0.87
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Jungle/!Wilderness/Flora/Trees/Palm_Trees/Palm_Tree_Red_B4_5x5.png",
+        "size": [
+          5,
+          5
+        ],
+        "biomes": [
+          "desert",
+          "jungle"
+        ],
+        "tone": "Red",
+        "box": [
+          0.06,
+          0,
+          0.86,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Black_H10_4x4.png",
+        "size": [
+          4,
+          4
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.02,
+          0.14,
+          0.97,
+          0.7
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Black_H6_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.05,
+          0.22,
+          0.87,
+          0.57
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Blue_H2_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.13,
+          0.05,
+          0.75,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Brown_H11_4x4.png",
+        "size": [
+          4,
+          4
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.09,
+          0.17,
+          0.86,
+          0.64
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Brown_H7_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.03,
+          0.19,
+          0.95,
+          0.61
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Green_H4_4x3.png",
+        "size": [
+          4,
+          3
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.09,
+          0.01,
+          0.82,
+          0.99
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Purple_H12_4x4.png",
+        "size": [
+          4,
+          4
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.06,
+          0.07,
+          0.87,
+          0.91
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Purple_H8_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.09,
+          0.03,
+          0.83,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Red_H5_4x4.png",
+        "size": [
+          4,
+          4
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "tone": "Red",
+        "box": [
+          0.03,
+          0.13,
+          0.93,
+          0.8
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Underdark/!Wilderness/Flora/Mushrooms/Large/Underdark_Mushroom_Yellow_H1_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "cave"
+        ],
+        "box": [
+          0.09,
+          0.08,
+          0.78,
+          0.79
+        ]
+      }
+    ],
+    "bush": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.03,
+          0.02,
+          0.94,
+          0.96
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_A5_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.12,
+          0.03,
+          0.78,
+          0.97
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_B4_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.04,
+          0.06,
+          0.92,
+          0.94
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_C3_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.02,
+          0.06,
+          0.97,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_D2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0,
+          0.02,
+          0.99,
+          0.95
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_D6_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.22,
+          0.24,
+          0.57,
+          0.53
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_E4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.14,
+          0.1,
+          0.73,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Green_F2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "box": [
+          0.09,
+          0.08,
+          0.84,
+          0.86
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Multicolor1_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.03,
+          0.02,
+          0.94,
+          0.96
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Multicolor1_C3_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.02,
+          0.06,
+          0.97,
+          0.92
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Multicolor1_E4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.14,
+          0.1,
+          0.73,
+          0.78
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Red_A5_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "tone": "Red",
+        "box": [
+          0.12,
+          0.03,
+          0.78,
+          0.97
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Red_D2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "tone": "Red",
+        "box": [
+          0,
+          0.02,
+          0.99,
+          0.95
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Red_F2_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "tone": "Red",
+        "box": [
+          0.09,
+          0.08,
+          0.84,
+          0.86
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Yellow_B4_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.04,
+          0.06,
+          0.92,
+          0.94
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Bushes/Bush_Yellow_D6_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "autumn"
+        ],
+        "box": [
+          0.22,
+          0.24,
+          0.57,
+          0.53
+        ]
+      }
+    ],
+    "rock": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_B10_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.22,
+          0.14,
+          0.56,
+          0.73
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_B24_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.11,
+          0.08,
+          0.79,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_B8_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "box": [
+          0.06,
+          0.23,
+          0.89,
+          0.55
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_C20_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.11,
+          0.07,
+          0.78,
+          0.86
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_C31_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.04,
+          0.05,
+          0.92,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Earthy_D1_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "box": [
+          0.23,
+          0.2,
+          0.54,
+          0.6
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_C13_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.13,
+          0.24,
+          0.75,
+          0.53
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_C18_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.2,
+          0.21,
+          0.6,
+          0.6
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_C24_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.13,
+          0.17,
+          0.75,
+          0.66
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_D11_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.16,
+          0.14,
+          0.69,
+          0.74
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_D16_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.26,
+          0.27,
+          0.49,
+          0.46
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Decor/Rocks/Rock_Stone_Mossy_D5_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.11,
+          0.16,
+          0.79,
+          0.69
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Slate_B10_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "mountain",
+          "winter",
+          "dungeon"
+        ],
+        "box": [
+          0.22,
+          0.14,
+          0.56,
+          0.73
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Slate_B28_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "mountain",
+          "winter",
+          "dungeon"
+        ],
+        "box": [
+          0.07,
+          0.05,
+          0.87,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Slate_Blue_B20_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "mountain",
+          "winter",
+          "dungeon"
+        ],
+        "box": [
+          0.22,
+          0.08,
+          0.56,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Slate_Blue_B7_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "biomes": [
+          "mountain",
+          "winter",
+          "dungeon"
+        ],
+        "box": [
+          0.12,
+          0.14,
+          0.76,
+          0.73
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Slate_C23_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "mountain",
+          "winter",
+          "dungeon"
+        ],
+        "box": [
+          0.17,
+          0.18,
+          0.66,
+          0.65
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Mountain/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Slate_D11_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "mountain",
+          "winter",
+          "dungeon"
+        ],
+        "box": [
+          0.16,
+          0.09,
+          0.68,
+          0.83
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Volcanic/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Volcanic_B10_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "volcanic",
+          "cave"
+        ],
+        "box": [
+          0.22,
+          0.14,
+          0.56,
+          0.73
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Volcanic/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Volcanic_B24_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "volcanic",
+          "cave"
+        ],
+        "box": [
+          0.11,
+          0.08,
+          0.79,
+          0.84
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Volcanic/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Volcanic_B8_1x2.png",
+        "size": [
+          1,
+          2
+        ],
+        "biomes": [
+          "volcanic",
+          "cave"
+        ],
+        "box": [
+          0.06,
+          0.23,
+          0.89,
+          0.55
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Volcanic/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Volcanic_C20_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "volcanic",
+          "cave"
+        ],
+        "box": [
+          0.11,
+          0.07,
+          0.78,
+          0.86
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Volcanic/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Volcanic_C31_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "volcanic",
+          "cave"
+        ],
+        "box": [
+          0.04,
+          0.05,
+          0.92,
+          0.9
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Volcanic/!Wilderness/Decor/Rocks/Boulders/Boulder_Stone_Volcanic_D1_2x2.png",
+        "size": [
+          2,
+          2
+        ],
+        "biomes": [
+          "volcanic",
+          "cave"
+        ],
+        "box": [
+          0.23,
+          0.2,
+          0.54,
+          0.6
+        ]
+      }
+    ],
+    "decor-outdoor": [
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Purple_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "jungle"
+        ],
+        "box": [
+          0.39,
+          0.38,
+          0.25,
+          0.25
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Purple_E4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "jungle"
+        ],
+        "box": [
+          0.31,
+          0.39,
+          0.38,
+          0.28
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Red_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "jungle"
+        ],
+        "tone": "Red",
+        "box": [
+          0.39,
+          0.38,
+          0.25,
+          0.25
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Red_E4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "jungle"
+        ],
+        "tone": "Red",
+        "box": [
+          0.31,
+          0.39,
+          0.38,
+          0.28
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_White_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "jungle"
+        ],
+        "box": [
+          0.39,
+          0.38,
+          0.25,
+          0.25
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_White_E4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "jungle"
+        ],
+        "box": [
+          0.31,
+          0.39,
+          0.38,
+          0.28
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Yellow_A1_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "jungle"
+        ],
+        "box": [
+          0.39,
+          0.38,
+          0.25,
+          0.25
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Flowers/Flower_Yellow_E4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "jungle"
+        ],
+        "box": [
+          0.31,
+          0.39,
+          0.38,
+          0.28
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green1_A10_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "autumn",
+          "mountain",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.26,
+          0.3,
+          0.49,
+          0.39
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green1_A4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "autumn",
+          "mountain",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.1,
+          0.25,
+          0.82,
+          0.5
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green2_A16_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "autumn",
+          "mountain",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.29,
+          0.35,
+          0.43,
+          0.3
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green3_A10_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "autumn",
+          "mountain",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.26,
+          0.3,
+          0.49,
+          0.39
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Green3_A4_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "autumn",
+          "mountain",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.1,
+          0.25,
+          0.82,
+          0.5
+        ]
+      },
+      {
+        "file": "fa-core/Core_Mapmaking_Pack_Part3_v1.11/FA_Assets/Woodlands/!Wilderness/Flora/Grass/Grass_Patch_Multicolor1_A16_1x1.png",
+        "size": [
+          1,
+          1
+        ],
+        "biomes": [
+          "temperate",
+          "forest",
+          "town",
+          "autumn",
+          "mountain",
+          "swamp",
+          "jungle"
+        ],
+        "box": [
+          0.29,
+          0.35,
+          0.43,
+          0.3
         ]
       }
     ],
@@ -583,6 +4869,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.4,
+          0.19,
+          0.21,
+          0.62
         ]
       },
       {
@@ -590,6 +4883,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Ashen",
+        "box": [
+          0.33,
+          0.18,
+          0.34,
+          0.64
         ]
       },
       {
@@ -597,6 +4897,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Dark",
+        "box": [
+          0.44,
+          0.13,
+          0.14,
+          0.74
         ]
       },
       {
@@ -604,6 +4911,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Light",
+        "box": [
+          0.29,
+          0.31,
+          0.42,
+          0.38
         ]
       },
       {
@@ -611,6 +4925,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Red",
+        "box": [
+          0.44,
+          0.28,
+          0.13,
+          0.44
         ]
       },
       {
@@ -618,6 +4939,13 @@
         "size": [
           1,
           1
+        ],
+        "tone": "Walnut",
+        "box": [
+          0.41,
+          0.08,
+          0.2,
+          0.85
         ]
       }
     ]

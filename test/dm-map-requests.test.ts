@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildRequestedMap, saveMapRequest } from '../scripts/dm-map-requests.mjs';
+import { buildRequestedMap, saveMapRequest, applyLook } from '../scripts/dm-map-requests.mjs';
 import { validateMap, renderMap } from '../scripts/map-builder.mjs';
 
 describe('DM map proposals', () => {
@@ -31,6 +31,22 @@ describe('DM map proposals', () => {
     const map = buildRequestedMap({ template: 'mill', partySize: 2, enemyCount: 3 });
     expect(renderMap(map)).not.toContain('<circle');
     expect(renderMap(map, { gm: true })).toContain('E3');
+  });
+  it('gives every map the adventure\'s look unless the map sets its own', () => {
+    const map = buildRequestedMap({ template: 'road', partySize: 2, enemyCount: 1 });
+    expect(applyLook(map, 'Lost Mine').style).toEqual({ biome: 'forest', seed: 'Lost Mine' });
+    expect(applyLook({ ...map, style: { seed: 'Own' } }, 'Lost Mine').style.seed).toBe('Own');
+    expect(applyLook(map, '')).toBe(map);
+    expect(applyLook(map, 'x'.repeat(300)).style.seed).toHaveLength(100);
+    expect(() => validateMap(applyLook(map, 'Lost Mine'))).not.toThrow();
+  });
+  it('furnishes the fallback templates with real objects and a style', () => {
+    const tavern = buildRequestedMap({ template: 'tavern', partySize: 2, enemyCount: 2 });
+    expect(tavern.style.biome).toBe('town');
+    for (const tile of ['t', 'C', 'F', 'k', 'u']) expect(tavern.rows.join('')).toContain(tile);
+    expect(tavern.rows.join('')).not.toContain('O');
+    const road = buildRequestedMap({ template: 'road', partySize: 2, enemyCount: 2 });
+    for (const tile of ['T', 'b', 'R', 'g']) expect(road.rows.join('')).toContain(tile);
   });
   it('does nothing for a normal narration response', async () => {
     expect(await saveMapRequest(null, 'event', 'unused')).toBeNull();
