@@ -44,7 +44,7 @@ export function loadArtTextures(dir = TEXTURE_DIR) {
 // Any kind left out is drawn by the fallback shapes. Decor kinds must be flat ground clutter (flowers,
 // tufts, scraps, stains): they land on walkable squares, so they must never look like they block.
 export const PROP_DIR = fileURLToPath(new URL('../assets/local/', import.meta.url));
-export const PROP_KINDS = ['table', 'crate', 'barrel', 'tree', 'rock', 'decor-outdoor', 'decor-indoor'];
+export const PROP_KINDS = ['table', 'crate', 'barrel', 'barricade', 'tree', 'bush', 'rock', 'decor-outdoor', 'decor-indoor'];
 const PROP_FILE = /\.(png|webp)$/i;
 
 // { kind: [{ href, size: [w, h] }] } for the kinds with usable files, or null when there is no pack.
@@ -130,7 +130,11 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
     const list = props?.[kind] ?? [], fitting = list.filter(fits), from = fitting.length ? fitting : list;
     return from.length ? from[Math.floor(propRand() * from.length)] : null;
   };
-  const propDrawn = (x, y) => indoorObstacle(x, y) ? ['table', 'crate', 'barrel'].some(hasProp) : ['tree', 'rock'].some(hasProp);
+  // Pack furniture carries its own shadow; outdoor art (trees in particular) keeps the drawn one.
+  const propDrawn = (x, y) => indoorObstacle(x, y) && ['table', 'crate', 'barrel'].some(hasProp);
+  // Outdoor obstacles: weights per kind, and the size drawn in squares. Trees spread past their
+  // square (canopy over the ground around them); bushes a little; rocks stay inside it.
+  const OUTDOOR = { tree: [0.45, 1.6, 2.1], bush: [0.3, 1.15, 1.4], rock: [0.25, 0.9, 1.05] };
   // A prop image centred on (cx, cy), w x h pixels before rotation.
   const propImage = (entry, cx, cy, w, h, angle = 0) =>
     `<image href="${entry.href}" x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet"${angle ? ` transform="rotate(${angle.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : ''}/>`;
@@ -168,8 +172,7 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
   const solid = (u, v) => {
     const x = Math.floor(u), y = Math.floor(v), t = tile(x, y), fx = u - x, fy = v - y;
     if (WALL.has(t)) return 1;
-    if (t === 'h') return fx > 0.1 && fx < 0.9 && fy > 0.1 && fy < 0.9 ? 1 : 0;
-    // Pack art carries its own shadow.
+    if (t === 'h') return !hasProp('barricade') && fx > 0.1 && fx < 0.9 && fy > 0.1 && fy < 0.9 ? 1 : 0;
     if (t === 'O') return !propDrawn(x, y) && Math.hypot(fx - 0.5, fy - 0.5) < 0.4 ? 1 : 0;
     return 0;
   };
@@ -236,12 +239,14 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
 
   // Ground clutter from the pack, if it has any: a few grass squares outdoors, fewer floor squares
   // inside. Walkable squares only, small and flat, under the shading so it sits in the ground.
-  for (const [kind, test, chance] of [['decor-outdoor', t => t === '.', 0.06], ['decor-indoor', t => t === 'f', 0.04]]) {
+  // Drawn at the art's own footprint (pack art leaves room around a small item), capped at 1.5 squares.
+  for (const [kind, test, chance] of [['decor-outdoor', t => t === '.', 0.08], ['decor-indoor', t => t === 'f', 0.04]]) {
     if (!hasProp(kind)) continue;
     for (const { x, y } of cellsWhere(test)) {
       if (propRand() >= chance) continue;
-      const size = c * (0.45 + propRand() * 0.4);
-      out.push(propImage(pickProp(kind), (x + 0.2 + propRand() * 0.6) * c, (y + 0.2 + propRand() * 0.6) * c, size, size, propRand() * 360));
+      const entry = pickProp(kind), scale = 0.85 + propRand() * 0.25;
+      const [w, h] = entry.size.map(n => Math.min(1.5, n) * c * scale);
+      out.push(propImage(entry, (x + 0.3 + propRand() * 0.4) * c, (y + 0.3 + propRand() * 0.4) * c, w, h, propRand() * 360));
     }
   }
 
@@ -289,6 +294,12 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
       : `<rect x="${x * c + c * 0.1}" y="${y * c + c * 0.44}" width="${c * 0.8}" height="${c * 0.12}" fill="#0d0d0e"/>`);
   }
   for (const { x, y } of cellsWhere(t => t === 'h')) {
+    if (hasProp('barricade')) {
+      // One piece per square, drawn wide enough that neighbours join into one fence, turned to follow its line.
+      const runsEastWest = tile(x - 1, y) === 'h' || tile(x + 1, y) === 'h' || !(tile(x, y - 1) === 'h' || tile(x, y + 1) === 'h');
+      out.push(propImage(pickProp('barricade'), (x + 0.5) * c, (y + 0.5) * c, c * 1.6, c * 1.6, (runsEastWest ? 0 : 90) + (propRand() < 0.5 ? 0 : 180)));
+      continue;
+    }
     const i = c * 0.1;
     out.push(`<rect x="${x * c + i}" y="${y * c + i}" width="${c - 2 * i}" height="${c - 2 * i}" rx="4" fill="url(#t-boards-h)" stroke="#20160d" stroke-width="3"/>`
       + `<rect x="${x * c + i}" y="${y * c + i}" width="${c - 2 * i}" height="${c - 2 * i}" rx="4" fill="#6b4626" opacity="0.3"/>`);
@@ -314,7 +325,9 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
       if (piece.table && hasProp('table')) {
         // Prefer art made for this footprint, either way round; turn it to match the run.
         const long = Math.max(pw, ph), short = Math.min(pw, ph), along = pw >= ph;
-        const entry = pickProp('table', e => Math.max(...e.size) === long && Math.min(...e.size) === short);
+        // Art made for this footprint, else art as wide as the run (to repeat along it), else any.
+        const exactFit = e => Math.max(...e.size) === long && Math.min(...e.size) === short;
+        const entry = pickProp('table', props.table.some(exactFit) ? exactFit : e => Math.min(...e.size) === short);
         // No art this long: repeat the art along the run, each copy its own length (the last one squeezed).
         const exact = Math.max(...entry.size) === long && Math.min(...entry.size) === short;
         const step = exact ? long : Math.min(long, Math.max(1, Math.round(Math.max(...entry.size) * short / Math.min(...entry.size))));
@@ -342,10 +355,12 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
     }
   }
   for (const { x, y } of cellsWhere((t, x, y) => t === 'O' && !indoorObstacle(x, y))) {
-    if (hasProp('tree') || hasProp('rock')) {
-      // Trees spread a little past their square (canopy over ground); rocks stay inside it.
-      const kind = hasProp('tree') && hasProp('rock') ? (propRand() < 0.65 ? 'tree' : 'rock') : hasProp('tree') ? 'tree' : 'rock';
-      const scale = kind === 'tree' ? 1.35 + propRand() * 0.4 : 0.85 + propRand() * 0.15;
+    const kinds = Object.keys(OUTDOOR).filter(hasProp);
+    if (kinds.length) {
+      const total = kinds.reduce((sum, k) => sum + OUTDOOR[k][0], 0);
+      let roll = propRand() * total, kind = kinds[kinds.length - 1];
+      for (const k of kinds) { if ((roll -= OUTDOOR[k][0]) < 0) { kind = k; break; } }
+      const [, low, high] = OUTDOOR[kind], scale = low + propRand() * (high - low);
       out.push(propImage(pickProp(kind), (x + 0.5) * c, (y + 0.5) * c, c * scale, c * scale, propRand() * 360));
       continue;
     }

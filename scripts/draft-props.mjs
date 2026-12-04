@@ -14,6 +14,8 @@ export const KEYWORDS = {
   crate: [/crate/i, /broken|open|lid|plank/i],
   barrel: [/barrel/i, /broken|open|lid|stave|rack/i],
   tree: [/\b(tree|oak|pine|birch|maple|willow)\b|_tree|tree_/i, /stump|log|dead|branch|root|shadow_only/i],
+  barricade: [/barricade|palisade|sandbag/i, /broken|destroyed/i],
+  bush: [/\b(bush|shrub|hedge)(es)?\b|_bush|bush_|shrub/i, /dead|pot|planter/i],
   rock: [/\b(rock|boulder)s?\b|_rock|rock_|boulder/i, /wall|floor|path|pebble|texture/i],
   'decor-outdoor': [/flower|grass_tuft|tuft|fern|clover|leaves|pebble/i, /pot|vase|wall/i],
   'decor-indoor': [/stain|scrap|straw|debris|paper|crumb|puddle/i, /wall|pile_large/i],

@@ -80,13 +80,15 @@ describe('map art', () => {
     mkdirSync(join(dir, 'pack'));
     const dot = await sharp({ create: { width: 8, height: 8, channels: 4, background: { r: 200, g: 0, b: 0, alpha: 1 } } }).png().toBuffer();
     for (const name of ['table.png', 'crate.png', 'tree.png', 'flower.png', 'notes.txt']) writeFileSync(join(dir, 'pack', name), dot);
+    const fence = await sharp({ create: { width: 8, height: 8, channels: 4, background: { r: 0, g: 0, b: 200, alpha: 1 } } }).png().toBuffer();
+    writeFileSync(join(dir, 'pack', 'fence.png'), fence);
     expect(loadPropPack(dir)).toBeNull();
     writeFileSync(join(dir, 'props.json'), JSON.stringify({ props: {
       table: [{ file: 'pack/table.png', size: [2, 1] }], crate: ['pack/crate.png', 'pack/missing.png', '../outside.png', 'pack/notes.txt'],
-      tree: [{ file: 'pack/tree.png', size: [99, 1] }], 'decor-outdoor': ['pack/flower.png'], unknown: ['pack/crate.png'],
+      tree: [{ file: 'pack/tree.png', size: [99, 1] }], 'decor-outdoor': ['pack/flower.png'], barricade: ['pack/fence.png'], unknown: ['pack/crate.png'],
     } }));
     const props: any = loadPropPack(dir);
-    expect(Object.keys(props).sort()).toEqual(['crate', 'decor-outdoor', 'table', 'tree']);
+    expect(Object.keys(props).sort()).toEqual(['barricade', 'crate', 'decor-outdoor', 'table', 'tree']);
     expect(props.crate).toHaveLength(1);
     expect(props.table[0].size).toEqual([2, 1]);
     expect(props.tree[0].size).toEqual([1, 1]);
@@ -95,6 +97,8 @@ describe('map art', () => {
     const withProps = await renderMapArt(map, { textures, props });
     expect(withProps).toContain(props.crate[0].href);
     expect(withProps).toContain(props.tree[0].href);
+    expect(withProps).toContain(props.barricade[0].href);
+    expect(plain).not.toContain(props.barricade[0].href);
     expect(withProps).not.toContain('fill="url(#t-boulder)"');
     expect(await renderMapArt(map, { textures, props })).toBe(withProps);
     expect(plain).not.toContain('data:image/png;base64,' + dot.toString('base64'));
