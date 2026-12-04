@@ -46,7 +46,7 @@ describe('map art', () => {
 
   it('keeps spawn and landmark markers off the players\' image', async () => {
     const player = await renderMapArt(map, { textures });
-    expect(player).not.toContain('<circle');
+    expect(player).not.toContain('stroke="white" stroke-width="2"/><text');
     expect(player).not.toContain('E2</text>');
     const gm = await renderMapArt(map, { textures, gm: true });
     expect(gm).toContain('E2</text>');
@@ -102,9 +102,10 @@ describe('map art', () => {
     expect(withProps).not.toContain('fill="url(#t-boulder)"');
     expect(await renderMapArt(map, { textures, props })).toBe(withProps);
     expect(plain).not.toContain('data:image/png;base64,' + dot.toString('base64'));
-    // The ground and walls are untouched by the pack: the textures' patterns come out identical.
-    const patterns = (svg: string) => svg.match(/<pattern [^>]*>/g);
-    expect(patterns(withProps)).toEqual(patterns(plain));
+    // The ground and walls are untouched by the pack: every texture pattern comes out identical.
+    const patterns = (svg: string) => new Set(svg.match(/<pattern [^>]*>/g));
+    const plainPatterns = patterns(plain);
+    for (const p of patterns(withProps)) expect(plainPatterns.has(p)).toBe(true);
   });
 
   it('drafts props.json from file names, skipping look-alikes and reading footprints', () => {

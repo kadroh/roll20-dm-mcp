@@ -48,6 +48,102 @@
       "source": "https://ambientcg.com/view?id=Rock063",
       "author": "ambientCG",
       "license": "CC0-1.0"
+    },
+    "sand": {
+      "file": "Ground080.jpg",
+      "source": "https://ambientcg.com/view?id=Ground080",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "sandDark": {
+      "file": "Ground087.jpg",
+      "source": "https://ambientcg.com/view?id=Ground087",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "snow": {
+      "file": "Snow010A.jpg",
+      "source": "https://ambientcg.com/view?id=Snow010A",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "snowGrass": {
+      "file": "Snow015.jpg",
+      "source": "https://ambientcg.com/view?id=Snow015",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "dryGrass": {
+      "file": "Ground109.jpg",
+      "source": "https://ambientcg.com/view?id=Ground109",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "forestFloor": {
+      "file": "Ground078.jpg",
+      "source": "https://ambientcg.com/view?id=Ground078",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "leaves": {
+      "file": "ScatteredLeaves008.jpg",
+      "source": "https://ambientcg.com/view?id=ScatteredLeaves008",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "moss": {
+      "file": "Ground068.jpg",
+      "source": "https://ambientcg.com/view?id=Ground068",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "cobble": {
+      "file": "PavingStones119.jpg",
+      "source": "https://ambientcg.com/view?id=PavingStones119",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "flagstone": {
+      "file": "Bricks113A.jpg",
+      "source": "https://ambientcg.com/view?id=Bricks113A",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "tiles": {
+      "file": "Tiles139.jpg",
+      "source": "https://ambientcg.com/view?id=Tiles139",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "marble": {
+      "file": "Marble012.jpg",
+      "source": "https://ambientcg.com/view?id=Marble012",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "caveFloor": {
+      "file": "Rocks011.jpg",
+      "source": "https://ambientcg.com/view?id=Rocks011",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "lava": {
+      "file": "Lava001.jpg",
+      "source": "https://ambientcg.com/view?id=Lava001",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "darkwood": {
+      "file": "WoodFloor043.jpg",
+      "source": "https://ambientcg.com/view?id=WoodFloor043",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
+    },
+    "brick": {
+      "file": "Bricks105.jpg",
+      "source": "https://ambientcg.com/view?id=Bricks105",
+      "author": "ambientCG",
+      "license": "CC0-1.0"
     }
   }
 }

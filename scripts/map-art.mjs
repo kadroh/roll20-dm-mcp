@@ -3,9 +3,15 @@
 // only paints it. Textures come from assets/textures/manifest.json (CC0, committed). With no textures
 // available, renderPlayerMap falls back to the flat renderMap.
 //
-// Layers, bottom to top: natural ground with uneven, blended edges (grass, mossy patches, dirt,
-// rubble, water with a muddy bank) -> built surfaces with crisp edges (floors, doorways, bridges) ->
-// shading inside rooms and drop shadows -> walls, barricades, furniture and boulders -> vignette.
+// The map's style (map-art-style.mjs) decides the biome's ground, the materials of walls and floors,
+// the trees and clutter, and a per-adventure look. Layers, bottom to top:
+//   natural ground with uneven, blended edges ('.' and its patches, paths, sand, mud, snow, water...)
+//   -> built surfaces with crisp edges (floors, rugs, stairs, bridges, doorways)
+//   -> depth (shading along walls, drop shadows) -> walls, roofs, barricades
+//   -> objects (pack art where a pack covers the kind, drawn shapes where not) -> clutter
+//   -> light from hearths and lava, time of day, tints, vignette.
+// Every object cell is painted with the ground of its neighbours, so a table on flagstones stands on
+// flagstones and a tree in undergrowth stands in undergrowth.
 //
 // Soft and uneven shapes are computed here as small greyscale rasters (RASTER px per cell, value
 // noise, blurred with sharp) and scaled up by the SVG renderer: SVG noise filters took ~30 s a map.
@@ -14,10 +20,18 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
-import { renderMap, validateMap, gmMarkers } from './map-builder.mjs';
+import { renderMap, validateMap, gmMarkers, terrain } from './map-builder.mjs';
+import { resolveStyle, seededRandom } from './map-art-style.mjs';
+import { DRAW, DRAW_SURFACE, JOINED, ROUND } from './map-art-objects.mjs';
 
 export const TEXTURE_DIR = fileURLToPath(new URL('../assets/textures/', import.meta.url));
-export const TEXTURE_KEYS = ['grass', 'grassPatch', 'dirt', 'rubble', 'floor', 'boards', 'stone', 'boulder'];
+// Texture key -> how many squares one tile of it covers.
+const TEXTURE_SCALE = {
+  grass: 3, grassPatch: 3.5, dirt: 3, rubble: 2.5, floor: 4, boards: 2.5, stone: 2.5, boulder: 1.5,
+  sand: 3.5, sandDark: 3.5, snow: 4, snowGrass: 3.5, dryGrass: 3, forestFloor: 3, leaves: 2.5, moss: 3,
+  cobble: 2.5, flagstone: 3, tiles: 2.5, marble: 3, caveFloor: 3, lava: 3, darkwood: 3, brick: 2.5,
+};
+export const TEXTURE_KEYS = Object.keys(TEXTURE_SCALE);
 const RASTER = 16;
 
 // { key: data URI } for every texture in the manifest, or null when any is missing.
@@ -38,16 +52,26 @@ export function loadArtTextures(dir = TEXTURE_DIR) {
 
 // Optional prop pack: top-down PNGs (with transparency) that a table supplies itself, e.g. Forgotten
 // Adventures' free core pack, unzipped under assets/local/ (gitignored: such packs may not be shared).
-// assets/local/props.json maps each kind below to files, paths relative to assets/local, with the
-// size in squares the art is drawn for:
-//   { "props": { "table": [{ "file": "fa-core/Table_Long_A.png", "size": [2, 1] }], "barrel": ["fa-core/Barrel_A.png"] } }
-// Any kind left out is drawn by the fallback shapes. Decor kinds must be flat ground clutter (flowers,
-// tufts, scraps, stains): they land on walkable squares, so they must never look like they block.
+// assets/local/props.json maps kinds to files, paths relative to assets/local, with the size in
+// squares the art is drawn for and optional preferences:
+//   { "props": { "table": [{ "file": "fa-core/Table_A_2x1.png", "size": [2, 1], "tone": "Dark" }],
+//                "tree": [{ "file": "fa-core/Tree_Red_A1.png", "biomes": ["autumn"] }], "barrel": ["fa-core/Barrel_A.png"] } }
+//   biomes  only used on maps of these biomes (unless no other art for the kind exists)
+//   tone    preferred when it is the adventure's wood tone (Ashen, Dark, Light, Red, Walnut)
+// scripts/build-fa-props.mjs writes this file for the Forgotten Adventures pack. Any kind left out
+// is drawn by the fallback shapes. Decor kinds must be flat ground clutter (flowers, tufts, scraps):
+// they land on walkable squares, so they must never look like they block.
 export const PROP_DIR = fileURLToPath(new URL('../assets/local/', import.meta.url));
-export const PROP_KINDS = ['table', 'crate', 'barrel', 'barricade', 'tree', 'bush', 'rock', 'decor-outdoor', 'decor-indoor'];
+// Tile -> prop kind.
+export const KIND_OF = {
+  T: 'tree', b: 'bush', R: 'rock', t: 'table', B: 'bed', k: 'barrel', x: 'crate', C: 'counter', L: 'shelf', F: 'hearth',
+  A: 'altar', W: 'well', Y: 'statue', P: 'pillar', K: 'cart', E: 'tent', V: 'stall', G: 'gravestone', h: 'barricade', u: 'rug',
+};
+// table-set: a table with its chairs, drawn wider than the table. table-dressing: things laid on a table.
+export const PROP_KINDS = [...new Set(Object.values(KIND_OF)), 'table-set', 'table-dressing', 'decor-outdoor', 'decor-indoor'];
 const PROP_FILE = /\.(png|webp)$/i;
 
-// { kind: [{ href, size: [w, h] }] } for the kinds with usable files, or null when there is no pack.
+// { kind: [{ href, size: [w, h], biomes?, tone? }] } for the kinds with usable files, or null when there is no pack.
 export function loadPropPack(dir = PROP_DIR) {
   const manifestPath = join(dir, 'props.json');
   if (!existsSync(manifestPath)) return null;
@@ -60,9 +84,11 @@ export function loadPropPack(dir = PROP_DIR) {
       const path = typeof entry?.file === 'string' ? resolve(root, entry.file) : '';
       // Only image files inside the pack folder; a bad entry is skipped, not fatal.
       if (!path || !path.startsWith(root + sep) || !PROP_FILE.test(path) || !existsSync(path)) continue;
-      const size = Array.isArray(entry.size) && entry.size.length === 2 && entry.size.every(n => Number.isFinite(n) && n > 0 && n <= 6) ? entry.size : [1, 1];
+      const size = Array.isArray(entry.size) && entry.size.length === 2 && entry.size.every(n => Number.isFinite(n) && n > 0 && n <= 8) ? entry.size : [1, 1];
       const type = /\.webp$/i.test(path) ? 'image/webp' : 'image/png';
-      usable.push({ href: `data:${type};base64,${readFileSync(path).toString('base64')}`, size });
+      const biomes = Array.isArray(entry.biomes) ? entry.biomes.filter(b => typeof b === 'string') : null;
+      usable.push({ href: `data:${type};base64,${readFileSync(path).toString('base64')}`, size,
+        ...(biomes?.length ? { biomes } : {}), ...(typeof entry.tone === 'string' ? { tone: entry.tone } : {}) });
     }
     if (usable.length) out[kind] = usable;
   }
@@ -76,17 +102,6 @@ export async function renderPlayerMap(map, { gm = false, cell = 70 } = {}) {
   if (cached === undefined) cached = loadArtTextures();
   if (cachedProps === undefined) cachedProps = loadPropPack();
   return cached ? renderMapArt(map, { textures: cached, props: cachedProps, gm, cell }) : renderMap(map, { gm, cell });
-}
-
-function seededRandom(text) {
-  let h = 2166136261;
-  for (const ch of text) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  return () => {
-    h = (h + 0x6d2b79f5) | 0;
-    let t = Math.imul(h ^ (h >>> 15), 1 | h);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 // Smooth value noise in 0..1, two octaves.
@@ -105,41 +120,92 @@ function valueNoise(seed) {
   return (x, y) => octave(x, y) * 0.65 + octave(x * 2.3 + 17.1, y * 2.3 + 5.7) * 0.35;
 }
 
-const INDOOR = new Set(['f', '+']);
+// Built floor tiles (crisp edges) and the walls that bound rooms.
+const INDOOR = new Set(['f', 'a', 'u', 'S', '+']);
 const WALL = new Set(['#', 'H']);
+// Natural ground tiles painted with uneven edges, in paint order, and how far their edges wander.
+const NATURAL = [['s', 0.42], [',', 0.3], ['c', 0.15], ['m', 0.4], ['r', 0.42], ['g', 0.38], ['n', 0.42], ['i', 0.3], ['w', 0.4], ['~', 0.42], ['l', 0.4], ['p', 0.3]];
+const NATURAL_TILES = new Set(['.', ...NATURAL.map(([t]) => t)]);
+// Lit things, and how far their glow reaches in squares.
+const LIGHTS = { F: 2.6, l: 1.4, A: 0.8 };
 
-/** @param {any} map @param {{ textures?: Record<string, string> | null, props?: Record<string, { href: string, size: number[] }[]> | null, gm?: boolean, cell?: number }} [options] */
+/** @param {any} map @param {{ textures?: Record<string, string> | null, props?: Record<string, any[]> | null, gm?: boolean, cell?: number }} [options] */
 export async function renderMapArt(map, { textures, props = null, gm = false, cell = 70 } = {}) {
   const { width, height } = validateMap(map);
   if (!textures || TEXTURE_KEYS.some(key => !textures[key])) throw new Error('Map art needs every texture');
+  const style = resolveStyle(map);
   const W = width * cell, H = height * cell, c = cell;
-  const rand = seededRandom(`${map.name}|${map.rows.join('/')}`);
-  const seeds = Array.from({ length: 4 }, () => Math.floor(rand() * 2 ** 31));
-  const [warpX, warpY, patchNoise, rippleNoise] = seeds.map(valueNoise);
+  const seedText = `${map.name}|${map.rows.join('/')}`;
+  const rand = seededRandom(seedText);
+  const [warpX, warpY, patchNoise, rippleNoise] = Array.from({ length: 4 }, () => Math.floor(rand() * 2 ** 31)).map(valueNoise);
   const tile = (x, y) => map.rows[y]?.[x];
-  const clampedTile = (u, v) => tile(Math.min(width - 1, Math.max(0, Math.floor(u))), Math.min(height - 1, Math.max(0, Math.floor(v))));
+  const key = (x, y) => `${x},${y}`;
+
+  // ---- Rooms: an enclosed area (walls and doorways all round, off the map edge) that has floor in it
+  // is indoors throughout, so a "." aisle between tables is floor, not grass. Caves have no floor tiles
+  // and keep their natural ground.
+  const roomFloor = new Set();
+  {
+    const seen = new Set();
+    for (let y0 = 0; y0 < height; y0++) for (let x0 = 0; x0 < width; x0++) {
+      if (seen.has(key(x0, y0)) || WALL.has(tile(x0, y0)) || tile(x0, y0) === '+') continue;
+      const region = [{ x: x0, y: y0 }];
+      seen.add(key(x0, y0));
+      let open = false, floored = false;
+      for (let i = 0; i < region.length; i++) {
+        const { x, y } = region[i];
+        if (x === 0 || y === 0 || x === width - 1 || y === height - 1) open = true;
+        if (INDOOR.has(tile(x, y))) floored = true;
+        for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+          const t = tile(nx, ny);
+          if (t && !WALL.has(t) && t !== '+' && !seen.has(key(nx, ny))) { seen.add(key(nx, ny)); region.push({ x: nx, y: ny }); }
+        }
+      }
+      if (!open && floored) for (const { x, y } of region) if (tile(x, y) === '.') roomFloor.add(key(x, y));
+    }
+  }
+  // ---- The ground under every cell: objects, barricades and pillars take their neighbours' ground.
+  const groundTile = t => terrain[t].group === 'ground' || INDOOR.has(t) || t === '=';
+  const eff = map.rows.map((row, y) => [...row].map((t, x) => {
+    if (roomFloor.has(key(x, y))) return 'f';
+    if (groundTile(t) || WALL.has(t)) return t;
+    const count = new Map();
+    for (const [dx, dy, weight] of [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 1], [-1, 1, 1], [1, -1, 1], [-1, -1, 1]]) {
+      const n = roomFloor.has(key(x + dx, y + dy)) ? 'f' : tile(x + dx, y + dy);
+      if (n && groundTile(n) && terrain[n].walkable && n !== '+' && n !== '=') count.set(n, (count.get(n) ?? 0) + weight);
+    }
+    return [...count.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0] ?? '.';
+  }));
+  const effAt = (x, y) => eff[Math.min(height - 1, Math.max(0, y))][Math.min(width - 1, Math.max(0, x))];
+  const indoorAt = (x, y) => INDOOR.has(eff[y]?.[x]);
   const cellsWhere = test => map.rows.flatMap((row, y) => [...row].map((t, x) => ({ x, y, t }))).filter(({ x, y, t }) => test(t, x, y));
   const rects = (list, attrs = 'fill="white"', inset = 0) => list.map(({ x, y }) =>
     `<rect x="${x * c + inset}" y="${y * c + inset}" width="${c - 2 * inset}" height="${c - 2 * inset}" ${attrs}/>`).join('');
-  const neighbours4 = (x, y) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].map(([nx, ny]) => tile(nx, ny));
-  const indoorObstacle = (x, y) => neighbours4(x, y).some(t => INDOOR.has(t));
-  // Props have their own random stream, so adding or removing a pack never changes the ground.
-  const propRand = seededRandom(`props|${map.name}|${map.rows.join('/')}`);
-  const hasProp = kind => Boolean(props?.[kind]?.length);
-  const pickProp = (kind, fits = () => true) => {
-    const list = props?.[kind] ?? [], fitting = list.filter(fits), from = fitting.length ? fitting : list;
-    return from.length ? from[Math.floor(propRand() * from.length)] : null;
+
+  // ---- Defs: textures and gradients are added when first used.
+  const defs = [], body = [];
+  const patternIds = new Set();
+  const tex = (name, rotate = 0) => {
+    const id = `t-${name}${rotate ? `-r${rotate}` : ''}`;
+    if (!patternIds.has(id)) {
+      patternIds.add(id);
+      const r = seededRandom(`${seedText}|${id}`), s = Math.round(TEXTURE_SCALE[name] * c), dx = Math.round(r() * s), dy = Math.round(r() * s);
+      defs.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${s}" height="${s}" patternTransform="translate(${dx} ${dy})${rotate ? ` rotate(${rotate})` : ''}">`
+        + `<image href="${textures[name]}" width="${s}" height="${s}" preserveAspectRatio="none"/></pattern>`);
+    }
+    return `url(#${id})`;
   };
-  // Pack furniture carries its own shadow; outdoor art (trees in particular) keeps the drawn one.
-  const propDrawn = (x, y) => indoorObstacle(x, y) && ['table', 'crate', 'barrel'].some(hasProp);
-  // Outdoor obstacles: weights per kind, and the size drawn in squares. Trees spread past their
-  // square (canopy over the ground around them); bushes a little; rocks stay inside it.
-  const OUTDOOR = { tree: [0.45, 1.6, 2.1], bush: [0.3, 1.15, 1.4], rock: [0.25, 0.9, 1.05] };
-  // A prop image centred on (cx, cy), w x h pixels before rotation.
-  const propImage = (entry, cx, cy, w, h, angle = 0) =>
-    `<image href="${entry.href}" x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet"${angle ? ` transform="rotate(${angle.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : ''}/>`;
-  // The tile under a point after an uneven push: what makes natural edges wobble.
-  const warped = (u, v, amp = 0.42, freq = 1.1) => clampedTile(u + (warpX(u * freq, v * freq) - 0.5) * 2 * amp, v + (warpY(u * freq, v * freq) - 0.5) * 2 * amp);
+  const gradIds = new Map();
+  const grad = colors => {
+    const k = colors.join(',');
+    if (!gradIds.has(k)) {
+      const id = `g${gradIds.size}`;
+      gradIds.set(k, id);
+      defs.push(`<radialGradient id="${id}" cx="40%" cy="38%" r="70%"><stop offset="0" stop-color="${colors[0]}"/><stop offset="0.55" stop-color="${colors[1]}"/><stop offset="1" stop-color="${colors[2]}"/></radialGradient>`);
+    }
+    return `url(#${gradIds.get(k)})`;
+  };
+  const texFor = name => name === 'boardsV' ? tex('boards', 90) : tex(name);
 
   // ---- Rasters: greyscale masks at RASTER px per cell, blurred, embedded as small PNGs.
   const gw = width * RASTER, gh = height * RASTER;
@@ -155,226 +221,386 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
     if (info.channels !== 1 || data.length !== gw * gh) throw new Error('Map art mask has the wrong shape');
     return data;
   };
-  const png = async buf => `data:image/png;base64,${(await sharp(buf, raw).png().toBuffer()).toString('base64')}`;
-  const has = test => map.rows.some(row => [...row].some(test));
-  const masks = {};
-  if (has(t => t === '.')) masks.patch = await png(await blurred(raster((u, v) => clampedTile(u, v) === '.' && patchNoise(u * 0.45, v * 0.45) > 0.56 ? 1 : 0), 0.09));
-  if (has(t => t === ',')) masks.dirt = await png(await blurred(raster((u, v) => warped(u, v, 0.3) === ',' ? 1 : 0), 0.07));
-  if (has(t => t === 'r')) masks.rubble = await png(await blurred(raster((u, v) => warped(u, v) === 'r' ? 1 : 0), 0.07));
-  if (has(t => t === '~')) {
-    const water = (u, v) => warped(u, v) === '~';
-    masks.bank = await png(await blurred(raster((u, v) => [[0, 0], [0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]].some(([du, dv]) => water(u + du, v + dv)) ? 1 : 0), 0.1));
-    masks.water = await png(await blurred(raster((u, v) => water(u, v) ? 1 : 0), 0.04));
-    // Light streaks on the surface: thin bands bent by noise.
-    masks.ripples = await png(await blurred(raster((u, v) => water(u, v) ? Math.max(0, Math.sin((v * 1.7 + u * 0.4 + rippleNoise(u * 0.8, v * 0.8) * 4) * Math.PI)) ** 10 : 0), 0.03));
-  }
-  // Drop shadows of everything solid, cast down-right.
-  const solid = (u, v) => {
-    const x = Math.floor(u), y = Math.floor(v), t = tile(x, y), fx = u - x, fy = v - y;
-    if (WALL.has(t)) return 1;
-    if (t === 'h') return !hasProp('barricade') && fx > 0.1 && fx < 0.9 && fy > 0.1 && fy < 0.9 ? 1 : 0;
-    if (t === 'O') return !propDrawn(x, y) && Math.hypot(fx - 0.5, fy - 0.5) < 0.4 ? 1 : 0;
-    return 0;
+  const maskIds = new Set();
+  const addMask = async (id, buf) => {
+    const href = `data:image/png;base64,${(await sharp(buf, raw).png().toBuffer()).toString('base64')}`;
+    defs.push(`<mask id="m-${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><image href="${href}" width="${W}" height="${H}" preserveAspectRatio="none"/></mask>`);
+    maskIds.add(id);
   };
-  masks.shadow = await png(await blurred(raster((u, v) => solid(u - 0.12, v - 0.16)), 0.08));
-  // Darkening on floors along walls (ambient occlusion), only on floors.
-  const isFloor = (u, v) => { const x = Math.floor(u), y = Math.floor(v), t = tile(x, y); return INDOOR.has(t) || (t === 'O' && indoorObstacle(x, y)); };
-  const wallBlur = await blurred(raster((u, v) => WALL.has(clampedTile(u, v)) ? 1 : 0), 0.28);
-  const floorRaster = raster((u, v) => isFloor(u, v) ? 1 : 0);
-  masks.ao = await png(Buffer.from(wallBlur.map((value, i) => Math.round(value * floorRaster[i] / 255))));
+  const full = (fill, extra = '') => `<rect width="${W}" height="${H}" fill="${fill}"${extra}/>`;
+  const masked = (fill, id, extra = '') => maskIds.has(id) ? `<rect width="${W}" height="${H}" fill="${fill}" mask="url(#m-${id})"${extra}/>` : '';
+  // The ground tile under a point after an uneven push: what makes natural edges wobble.
+  const warped = (u, v, amp) => effAt(Math.floor(u + (warpX(u * 1.1, v * 1.1) - 0.5) * 2 * amp), Math.floor(v + (warpY(u * 1.1, v * 1.1) - 0.5) * 2 * amp));
+  const used = new Set(eff.flat());
 
-  // ---- SVG
-  const out = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`, '<defs>'];
-  const pattern = (id, key, cells, rotate = 0) => {
-    const s = Math.round(cells * c), dx = Math.round(rand() * s), dy = Math.round(rand() * s);
-    out.push(`<pattern id="${id}" patternUnits="userSpaceOnUse" width="${s}" height="${s}" patternTransform="translate(${dx} ${dy})${rotate ? ` rotate(${rotate})` : ''}">`
-      + `<image href="${textures[key]}" width="${s}" height="${s}" preserveAspectRatio="none"/></pattern>`);
+  // ---- 1. Natural ground.
+  body.push(full(tex(style.ground)));
+  if (used.has('.')) {
+    await addMask('patch', await blurred(raster((u, v) => effAt(Math.floor(u), Math.floor(v)) === '.' && patchNoise(u * 0.45, v * 0.45) > 1 - style.patchAmount ? 1 : 0), 0.09));
+    body.push(masked(tex(style.patch), 'patch', ' opacity="0.55"'));
+  }
+  const paint = {
+    s: () => full(tex('sand')),
+    ',': () => full(tex(style.path)),
+    c: () => full(tex('cobble')),
+    m: () => full(tex('dirt')) + full('#2e2112', ' opacity="0.5"'),
+    r: () => full(tex('rubble')),
+    g: () => full(tex(style.biome === 'desert' || style.biome === 'winter' ? 'dryGrass' : 'grassPatch')) + full('#16300c', ' opacity="0.35"'),
+    n: () => full(tex('snow')),
+    i: () => full('#d3e8f1') + full(tex('snow'), ' opacity="0.25"'),
+    w: () => full(style.water[0], ' opacity="0.55"'),
+    '~': () => `<linearGradient id="deep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${style.water[0]}"/><stop offset="1" stop-color="${style.water[1]}"/></linearGradient>` + full('url(#deep)'),
+    l: () => full(tex('lava')),
+    p: () => `<radialGradient id="chasm"><stop offset="0" stop-color="#000"/><stop offset="1" stop-color="#16120e"/></radialGradient>` + full('#050505'),
   };
-  pattern('t-grass', 'grass', 3); pattern('t-patch', 'grassPatch', 3.5); pattern('t-dirt', 'dirt', 3);
-  pattern('t-rubble', 'rubble', 2.5); pattern('t-floor', 'floor', 4); pattern('t-boards-h', 'boards', 2.5);
-  pattern('t-boards-v', 'boards', 2.5, 90); pattern('t-stone', 'stone', 2.5); pattern('t-boulder', 'boulder', 1.5);
-  for (const [id, href] of Object.entries(masks)) {
-    out.push(`<mask id="m-${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><image href="${href}" width="${W}" height="${H}" preserveAspectRatio="none"/></mask>`);
+  for (const [t, amp] of NATURAL) {
+    if (!used.has(t)) continue;
+    const at = (u, v) => warped(u, v, amp) === t;
+    if (t === '~' || t === 'l' || t === 'p') {
+      // A bank or rim around deep water, lava and chasms.
+      await addMask(`bank-${t}`, await blurred(raster((u, v) => [[0, 0], [0.32, 0], [-0.32, 0], [0, 0.32], [0, -0.32]].some(([du, dv]) => at(u + du, v + dv)) ? 1 : 0), 0.1));
+      const rim = t === '~' ? full(tex('dirt')) + full('#2b2216', ' opacity="0.4"') : t === 'l' ? full(tex('caveFloor')) + full('#1a0c06', ' opacity="0.6"') : full(tex('caveFloor')) + full('#000', ' opacity="0.3"');
+      body.push(`<g mask="url(#m-bank-${t})">${rim}</g>`);
+    }
+    await addMask(`n-${t}`, await blurred(raster((u, v) => at(u, v) ? 1 : 0), t === 'c' ? 0.03 : 0.05));
+    body.push(`<g mask="url(#m-n-${t})">${paint[t]()}</g>`);
+    if (t === '~' || t === 'w') {
+      // Light streaks on the surface: thin bands bent by noise.
+      await addMask(`rip-${t}`, await blurred(raster((u, v) => at(u, v) ? Math.max(0, Math.sin((v * 1.7 + u * 0.4 + rippleNoise(u * 0.8, v * 0.8) * 4) * Math.PI)) ** 10 : 0), 0.03));
+      body.push(masked('#cfe6ef', `rip-${t}`, ` opacity="${t === '~' ? 0.32 : 0.25}"`));
+    }
+    if (t === 'p') {
+      // Depth: the middle of a chasm is darker than its lip.
+      await addMask('deep-p', await blurred(raster((u, v) => [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]].every(([du, dv]) => at(u + du, v + dv)) ? 1 : 0), 0.15));
+      body.push(masked('#000', 'deep-p'));
+    }
   }
-  const floorCells = cellsWhere((t, x, y) => INDOOR.has(t) || (t === 'O' && indoorObstacle(x, y)));
-  out.push(`<mask id="m-floor" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}">${rects(floorCells)}</mask>`);
-  out.push(`<radialGradient id="vignette" cx="50%" cy="50%" r="75%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="0.32"/></radialGradient>`);
-  out.push(`<linearGradient id="deep" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2d586b"/><stop offset="1" stop-color="#1e4152"/></linearGradient>`);
-  out.push('</defs>');
-  const layer = (fill, maskId, extra = '') => masks[maskId] ? `<rect width="${W}" height="${H}" fill="${fill}" mask="url(#m-${maskId})"${extra}/>` : '';
-
-  // 1. Natural ground.
-  out.push(`<rect width="${W}" height="${H}" fill="url(#t-grass)"/>`);
-  out.push(layer('url(#t-patch)', 'patch', ' opacity="0.45"'));
-  out.push(layer('url(#t-dirt)', 'dirt'));
-  out.push(layer('url(#t-rubble)', 'rubble'));
-  if (masks.water) {
-    out.push(`<g mask="url(#m-bank)"><rect width="${W}" height="${H}" fill="url(#t-dirt)"/><rect width="${W}" height="${H}" fill="#2b2216" opacity="0.4"/></g>`);
-    out.push(layer('url(#deep)', 'water'));
-    out.push(layer('#cfe6ef', 'ripples', ' opacity="0.32"'));
+  // Blades in undergrowth, cracks in ice, sheen on mud.
+  for (const { x, y } of cellsWhere((_, x, y) => eff[y][x] === 'g')) {
+    const blade = ['#2f5a1c', '#4a7a2a', '#6a8a3a', '#3a4a1a'];
+    for (let n = 0; n < 16; n++) {
+      const bx = (x + rand()) * c, by = (y + rand()) * c, len = c * (0.15 + rand() * 0.2), a = -Math.PI / 2 + (rand() - 0.5) * 1.2;
+      body.push(`<path d="M${bx.toFixed(1)} ${by.toFixed(1)}q${(Math.cos(a) * len * 0.3).toFixed(1)} ${(Math.sin(a) * len * 0.6).toFixed(1)} ${(Math.cos(a) * len).toFixed(1)} ${(Math.sin(a) * len).toFixed(1)}" stroke="${blade[Math.floor(rand() * 4)]}" stroke-width="2" fill="none" stroke-linecap="round" opacity="0.85"/>`);
+    }
+  }
+  for (const { x, y } of cellsWhere((_, x, y) => eff[y][x] === 'i')) {
+    if (rand() < 0.5) continue;
+    const x0 = (x + rand()) * c, y0 = (y + rand()) * c;
+    body.push(`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}l${((rand() - 0.5) * c).toFixed(1)} ${((rand() - 0.5) * c).toFixed(1)}l${((rand() - 0.5) * c * 0.6).toFixed(1)} ${((rand() - 0.5) * c * 0.6).toFixed(1)}" stroke="#ffffff" stroke-width="1.5" fill="none" opacity="0.7"/>`);
+  }
+  for (const { x, y } of cellsWhere((_, x, y) => eff[y][x] === 'm')) {
+    if (rand() < 0.6) continue;
+    body.push(`<ellipse cx="${((x + 0.2 + rand() * 0.6) * c).toFixed(1)}" cy="${((y + 0.2 + rand() * 0.6) * c).toFixed(1)}" rx="${(c * 0.18).toFixed(1)}" ry="${(c * 0.08).toFixed(1)}" fill="#d8e0e0" opacity="0.12"/>`);
   }
 
-  // 2. Built surfaces, crisp-edged.
-  out.push(`<rect width="${W}" height="${H}" fill="url(#t-floor)" mask="url(#m-floor)"/>`);
+  // ---- 2. Built surfaces, crisp-edged. Floors (including under furniture), bridges, doorways, rugs, stairs.
+  const floorFill = { f: tex(style.floorTexture), a: tex('flagstone'), u: tex(style.floorTexture), S: tex(style.floorTexture), '+': tex(style.floorTexture) };
+  const floorGroups = new Map();
+  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) if (INDOOR.has(eff[y][x])) {
+    const fill = floorFill[eff[y][x]];
+    if (!floorGroups.has(fill)) floorGroups.set(fill, []);
+    floorGroups.get(fill).push({ x, y });
+  }
+  // crispEdges: neighbouring cell rects meet without anti-aliased seams.
+  for (const [fill, cells] of floorGroups) body.push(`<g fill="${fill}" shape-rendering="crispEdges">${rects(cells, '')}</g>`);
+  if (style.wealth === 'poor' && floorGroups.size) body.push(`<g opacity="0.18" shape-rendering="crispEdges">${rects(cellsWhere((_, x, y) => indoorAt(x, y)), 'fill="#2a1a0c"')}</g>`);
   for (const { x, y } of cellsWhere(t => t === '=')) {
     // Travel runs across the water: planks lie across the direction of travel, rails along it.
-    const waterH = [tile(x - 1, y), tile(x + 1, y)].filter(t => t === '~').length, waterV = [tile(x, y - 1), tile(x, y + 1)].filter(t => t === '~').length;
+    const waterH = [tile(x - 1, y), tile(x + 1, y)].filter(t => t === '~' || t === 'w' || t === 'p' || t === 'l').length, waterV = [tile(x, y - 1), tile(x, y + 1)].filter(t => t === '~' || t === 'w' || t === 'p' || t === 'l').length;
     const bridgeH = [tile(x - 1, y), tile(x + 1, y)].filter(t => t === '=').length, bridgeV = [tile(x, y - 1), tile(x, y + 1)].filter(t => t === '=').length;
     const travelEastWest = waterV > waterH || (waterV === waterH && bridgeH >= bridgeV);
     const X = x * c, Y = y * c;
-    out.push(`<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="url(#t-boards-${travelEastWest ? 'v' : 'h'})"/><rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#7a5230" opacity="0.3"/>`);
+    body.push(`<rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="${travelEastWest ? tex('boards', 90) : tex('boards')}"/><rect x="${X}" y="${Y}" width="${c}" height="${c}" fill="#7a5230" opacity="0.3"/>`);
     // Rails only on the bridge's outer edges, so a two-square-wide bridge has no rail down its middle.
     const rails = travelEastWest
       ? [tile(x, y - 1) !== '=' && `M${X} ${Y + 4}h${c}`, tile(x, y + 1) !== '=' && `M${X} ${Y + c - 4}h${c}`]
       : [tile(x - 1, y) !== '=' && `M${X + 4} ${Y}v${c}`, tile(x + 1, y) !== '=' && `M${X + c - 4} ${Y}v${c}`];
-    if (rails.some(Boolean)) out.push(`<path d="${rails.filter(Boolean).join('')}" stroke="#2a1d12" stroke-width="7"/>`);
+    if (rails.some(Boolean)) body.push(`<path d="${rails.filter(Boolean).join('')}" stroke="#2a1d12" stroke-width="7"/>`);
   }
   for (const { x, y } of cellsWhere(t => t === '+')) {
     // A worn threshold across the doorway, between the wall stubs either side.
     const eastWest = WALL.has(tile(x - 1, y)) || WALL.has(tile(x + 1, y)) || tile(x - 1, y) === '+' || tile(x + 1, y) === '+';
-    out.push(eastWest
-      ? `<rect x="${x * c}" y="${y * c + c * 0.36}" width="${c}" height="${c * 0.28}" fill="url(#t-boards-h)" stroke="#2a1d12" stroke-width="2"/>`
-      : `<rect x="${x * c + c * 0.36}" y="${y * c}" width="${c * 0.28}" height="${c}" fill="url(#t-boards-v)" stroke="#2a1d12" stroke-width="2"/>`);
+    body.push(eastWest
+      ? `<rect x="${x * c}" y="${y * c + c * 0.36}" width="${c}" height="${c * 0.28}" fill="${tex('boards')}" stroke="#2a1d12" stroke-width="2"/>`
+      : `<rect x="${x * c + c * 0.36}" y="${y * c}" width="${c * 0.28}" height="${c}" fill="${tex('boards', 90)}" stroke="#2a1d12" stroke-width="2"/>`);
   }
 
-  // Ground clutter from the pack, if it has any: a few grass squares outdoors, fewer floor squares
-  // inside. Walkable squares only, small and flat, under the shading so it sits in the ground.
-  // Drawn at the art's own footprint (pack art leaves room around a small item), capped at 1.5 squares.
-  for (const [kind, test, chance] of [['decor-outdoor', t => t === '.', 0.08], ['decor-indoor', t => t === 'f', 0.04]]) {
-    if (!hasProp(kind)) continue;
-    for (const { x, y } of cellsWhere(test)) {
-      if (propRand() >= chance) continue;
-      const entry = pickProp(kind), scale = 0.85 + propRand() * 0.25;
-      const [w, h] = entry.size.map(n => Math.min(1.5, n) * c * scale);
-      out.push(propImage(entry, (x + 0.3 + propRand() * 0.4) * c, (y + 0.3 + propRand() * 0.4) * c, w, h, propRand() * 360));
+  // ---- Pieces: same-tile cells joined into rectangles (a long table, a bed, a rug) or single cells.
+  const piecesOf = letter => {
+    const seen = new Set(), out = [];
+    const make = (x0, y0, w, h) => ({ x0, y0, w, h, X: x0 * c, Y: y0 * c, W: w * c, H: h * c, cx: (x0 + w / 2) * c, cy: (y0 + h / 2) * c, along: w >= h });
+    for (const start of cellsWhere(t => t === letter)) {
+      if (seen.has(key(start.x, start.y))) continue;
+      if (!JOINED.has(letter)) { seen.add(key(start.x, start.y)); out.push(make(start.x, start.y, 1, 1)); continue; }
+      const group = [], stack = [start];
+      seen.add(key(start.x, start.y));
+      while (stack.length) {
+        const p = stack.pop(); group.push(p);
+        for (const [nx, ny] of [[p.x + 1, p.y], [p.x - 1, p.y], [p.x, p.y + 1], [p.x, p.y - 1]]) {
+          if (tile(nx, ny) === letter && !seen.has(key(nx, ny))) { seen.add(key(nx, ny)); stack.push({ x: nx, y: ny }); }
+        }
+      }
+      const xs = group.map(p => p.x), ys = group.map(p => p.y);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      if (group.length === (x1 - x0 + 1) * (y1 - y0 + 1)) { out.push(make(x0, y0, x1 - x0 + 1, y1 - y0 + 1)); continue; }
+      // Not a rectangle: one piece per run along each row.
+      for (let y = y0; y <= y1; y++) {
+        let run = null;
+        for (let x = x0; x <= x1 + 1; x++) {
+          const inGroup = group.some(p => p.x === x && p.y === y);
+          if (inGroup && run === null) run = x;
+          if (!inGroup && run !== null) { out.push(make(run, y, x - run, 1)); run = null; }
+        }
+      }
     }
-  }
+    return out;
+  };
 
-  // 3. Depth.
-  out.push(`<rect width="${W}" height="${H}" fill="#000" mask="url(#m-ao)" opacity="0.6"/>`);
-  out.push(`<rect width="${W}" height="${H}" fill="#000" mask="url(#m-shadow)" opacity="0.5"/>`);
+  // ---- Props: pack art by kind, with the biome's art and the adventure's wood tone preferred.
+  const propRand = seededRandom(`props|${seedText}`);
+  const forBiome = list => {
+    const own = list.filter(e => e.biomes?.includes(style.biome));
+    if (own.length) return own;
+    const general = list.filter(e => !e.biomes);
+    return general.length ? general : list;
+  };
+  const hasProp = kind => Boolean(props?.[kind]?.length);
+  const pickProp = (kind, fits = () => true) => {
+    const list = forBiome(props?.[kind] ?? []), fitting = list.filter(fits), from = fitting.length ? fitting : list;
+    const toned = from.filter(e => e.tone === style.woodTone);
+    const pool = toned.length && propRand() < 0.75 ? toned : from;
+    return pool.length ? pool[Math.floor(propRand() * pool.length)] : null;
+  };
+  // A prop image centred on (cx, cy), w x h pixels before rotation.
+  const propImage = (entry, cx, cy, w, h, angle = 0) =>
+    `<image href="${entry.href}" x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet"${angle ? ` transform="rotate(${angle.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : ''}/>`;
+  // Art laid over a piece: made for its footprint if there is some, else repeated along the piece.
+  const fitArt = (kind, p, spread = [0, 0]) => {
+    const long = Math.max(p.w, p.h), short = Math.min(p.w, p.h);
+    const exactFit = e => Math.max(...e.size) === long + spread[0] && Math.min(...e.size) === short + spread[1];
+    const list = forBiome(props[kind]);
+    const entry = pickProp(kind, list.some(exactFit) ? exactFit : e => Math.min(...e.size) === short + spread[1]);
+    const exact = exactFit(entry);
+    const artLong = Math.max(...entry.size), artShort = Math.min(...entry.size);
+    const step = exact ? long : Math.min(long, Math.max(1, Math.round(artLong * short / artShort)));
+    const artAlong = entry.size[0] >= entry.size[1];
+    let out = '';
+    for (let at = 0; at < long; at += step) {
+      const n = Math.min(step, long - at);
+      const sx = p.along ? (p.x0 + at + n / 2) * c : p.cx, sy = p.along ? p.cy : (p.y0 + at + n / 2) * c;
+      const [w, h] = p.along ? [(n + (exact ? spread[0] : 0)) * c, (short + spread[1]) * c] : [(short + spread[1]) * c, (n + (exact ? spread[0] : 0)) * c];
+      out += artAlong === p.along ? propImage(entry, sx, sy, w, h) : propImage(entry, sx, sy, h, w, 90);
+    }
+    return out;
+  };
+  // Per-cell kinds: squares drawn across, and how the art may turn.
+  const CELL_ART = { tree: [1.6, 2.1, 'any'], bush: [1.15, 1.4, 'any'], rock: [0.9, 1.05, 'any'], barrel: [0.9, 0.95, 'quarter'],
+    crate: [0.9, 0.95, 'quarter'], statue: [1, 1, 'none'], pillar: [1, 1, 'none'], gravestone: [0.85, 1, 'none'] };
+  const cellArt = (kind, p) => {
+    const [low, high, turn] = CELL_ART[kind] ?? [1, 1, 'none'], s = c * (low + propRand() * (high - low));
+    const angle = turn === 'any' ? propRand() * 360 : turn === 'quarter' ? Math.floor(propRand() * 4) * 90 : 0;
+    return propImage(pickProp(kind), p.cx, p.cy, s, s, angle);
+  };
+  const wallSide = (p, side) => {
+    const cells = side === 'n' ? Array.from({ length: p.w }, (_, i) => [p.x0 + i, p.y0 - 1]) : side === 's' ? Array.from({ length: p.w }, (_, i) => [p.x0 + i, p.y0 + p.h])
+      : side === 'w' ? Array.from({ length: p.h }, (_, i) => [p.x0 - 1, p.y0 + i]) : Array.from({ length: p.h }, (_, i) => [p.x0 + p.w, p.y0 + i]);
+    return cells.some(([x, y]) => terrain[tile(x, y)]?.opaque || WALL.has(tile(x, y)));
+  };
+  const drawCtx = indoor => ({ c, tex: (name, rotate = 0) => rotate ? tex(name, rotate) : texFor(name), grad, rand, style, wallSide, indoor });
+  // Pack furniture carries its own shadow; trees and drawn shapes keep the drawn one.
+  const packDrawn = (t, x, y) => {
+    if (t === 'O') return indoorAt(x, y) ? ['table', 'crate', 'barrel'].some(hasProp) : false;
+    const kind = KIND_OF[t];
+    return Boolean(kind && hasProp(kind) && !['tree', 'bush', 'rock', 'barricade'].includes(kind));
+  };
 
-  // 4. Solid things. Walls: a dark rim around the whole run (first pass), stone on top (second).
+  // ---- 3. Depth: shading on floors along walls, then drop shadows of everything solid.
+  const opaqueAt = (x, y) => WALL.has(tile(x, y)) || Boolean(terrain[tile(x, y)]?.opaque);
+  const wallBlur = await blurred(raster((u, v) => opaqueAt(Math.floor(u), Math.floor(v)) ? 1 : 0), 0.28);
+  const floorRaster = raster((u, v) => indoorAt(Math.floor(u), Math.floor(v)) ? 1 : 0);
+  await addMask('ao', Buffer.from(wallBlur.map((value, i) => Math.round(value * floorRaster[i] / 255))));
+  body.push(masked('#000', 'ao', ' opacity="0.6"'));
+  const solid = (u, v) => {
+    const x = Math.floor(u), y = Math.floor(v), t = tile(x, y), fx = u - x, fy = v - y;
+    if (!t) return 0;
+    if (WALL.has(t) || (terrain[t].opaque && style.walls !== 'cave')) return t === 'P' ? (Math.hypot(fx - 0.5, fy - 0.5) < 0.42 ? 1 : 0) : 1;
+    if (t === 'h') return !hasProp('barricade') && fx > 0.1 && fx < 0.9 && fy > 0.1 && fy < 0.9 ? 1 : 0;
+    if (terrain[t].group !== 'object' || packDrawn(t, x, y)) return 0;
+    if (ROUND.has(t) || (t === 'O' && !indoorAt(x, y))) return Math.hypot(fx - 0.5, fy - 0.5) < (t === 'T' ? 0.55 : 0.4) ? 1 : 0;
+    return fx > 0.12 && fx < 0.88 && fy > 0.12 && fy < 0.88 ? 1 : 0;
+  };
+  await addMask('shadow', await blurred(raster((u, v) => solid(u - 0.12, v - 0.16)), 0.08));
+  body.push(masked('#000', 'shadow', ' opacity="0.5"'));
+
+  // ---- 4. Walls. Cave walls are uneven rock; the rest are crisp, with a roof on solid blocks.
   const walls = cellsWhere(t => WALL.has(t));
-  out.push(`<g>${rects(walls, 'fill="#1c1d1f" stroke="#1c1d1f" stroke-width="5"')}</g>`);
-  out.push(`<g>${rects(walls, 'fill="url(#t-stone)"')}</g>`);
-  out.push(`<g opacity="0.15">${rects(walls, 'fill="#000"')}</g>`);
-  // A solid block of wall (a building the players can't enter) gets a roof: every wall cell whose
-  // eight neighbours are walls too. The roof has a ridge along its long side, one slope lit.
-  const roofCells = walls.filter(({ x, y }) => [-1, 0, 1].every(dy => [-1, 0, 1].every(dx => WALL.has(tile(x + dx, y + dy)))));
-  const key = (x, y) => `${x},${y}`;
-  const roofSeen = new Set();
-  for (const start of roofCells) {
-    if (roofSeen.has(key(start.x, start.y))) continue;
-    const group = [], stack = [start];
-    roofSeen.add(key(start.x, start.y));
-    while (stack.length) {
-      const p = stack.pop(); group.push(p);
-      for (const q of roofCells) if (!roofSeen.has(key(q.x, q.y)) && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) === 1) { roofSeen.add(key(q.x, q.y)); stack.push(q); }
+  if (style.walls === 'cave') {
+    await addMask('cave', await blurred(raster((u, v) => WALL.has(map.rows[Math.floor(v + (warpY(u, v) - 0.5) * 0.5)]?.[Math.floor(u + (warpX(u, v) - 0.5) * 0.5)] ?? '') ? 1 : 0), 0.05));
+    await addMask('cave-core', await blurred(raster((u, v) => [[0.35, 0], [-0.35, 0], [0, 0.35], [0, -0.35]].every(([du, dv]) => WALL.has(tile(Math.floor(u + du), Math.floor(v + dv)) ?? '')) ? 1 : 0), 0.2));
+    body.push(`<g mask="url(#m-cave)">${full('#121110')}${full(tex('caveFloor'), ' opacity="0.65"')}${full('#000', ' opacity="0.25"')}</g>`, masked('#050505', 'cave-core', ' opacity="0.65"'));
+  } else {
+    const wallFill = style.walls === 'wood' ? tex('boards', 90) : tex(style.wallTexture);
+    body.push(`<g>${rects(walls, 'fill="#1c1d1f" stroke="#1c1d1f" stroke-width="5"')}</g>`);
+    body.push(`<g>${rects(walls, `fill="${wallFill}"`)}</g>`);
+    body.push(`<g opacity="${style.walls === 'wood' ? 0.3 : 0.15}">${rects(walls, `fill="${style.walls === 'wood' ? '#3a2412' : '#000'}"`)}</g>`);
+    // A solid block of wall (a building the players can't enter) gets a roof: every wall cell whose
+    // eight neighbours are walls too. The roof has a ridge along its long side, one slope lit.
+    const roofCells = walls.filter(({ x, y }) => [-1, 0, 1].every(dy => [-1, 0, 1].every(dx => WALL.has(tile(x + dx, y + dy)))));
+    const roofSeen = new Set();
+    const roofTone = style.biome === 'winter' ? '#dfe8ee' : style.biome === 'desert' ? '#a8744a' : '#4a2f1c';
+    for (const start of roofCells) {
+      if (roofSeen.has(key(start.x, start.y))) continue;
+      const group = [], stack = [start];
+      roofSeen.add(key(start.x, start.y));
+      while (stack.length) {
+        const p = stack.pop(); group.push(p);
+        for (const q of roofCells) if (!roofSeen.has(key(q.x, q.y)) && Math.abs(q.x - p.x) + Math.abs(q.y - p.y) === 1) { roofSeen.add(key(q.x, q.y)); stack.push(q); }
+      }
+      const xs = group.map(p => p.x), ys = group.map(p => p.y);
+      const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+      // An L-shaped or notched block still gets one ridged roof, cut to the block's own cells.
+      const clipId = `roof-${x0}-${y0}`;
+      const X = x0 * c, Y = y0 * c, w = (x1 - x0 + 1) * c, h = (y1 - y0 + 1) * c, ridgeEastWest = w >= h;
+      body.push(`<clipPath id="${clipId}">${rects(group)}</clipPath><g clip-path="url(#${clipId})">`
+        + `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="${ridgeEastWest ? tex('boards') : tex('boards', 90)}"/>`
+        + `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="${roofTone}" opacity="${style.biome === 'winter' ? 0.75 : 0.45}"/>`
+        + (ridgeEastWest
+          ? `<rect x="${X}" y="${Y}" width="${w}" height="${h / 2}" fill="#fff" opacity="0.07"/><rect x="${X}" y="${Y + h / 2}" width="${w}" height="${h / 2}" fill="#000" opacity="0.25"/>`
+            + `<path d="M${X} ${Y + h / 2}h${w}" stroke="#1c140c" stroke-width="5"/>`
+          : `<rect x="${X}" y="${Y}" width="${w / 2}" height="${h}" fill="#fff" opacity="0.07"/><rect x="${X + w / 2}" y="${Y}" width="${w / 2}" height="${h}" fill="#000" opacity="0.25"/>`
+            + `<path d="M${X + w / 2} ${Y}v${h}" stroke="#1c140c" stroke-width="5"/>`)
+        + `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="none" stroke="#1c140c" stroke-width="3"/></g>`);
     }
-    const xs = group.map(p => p.x), ys = group.map(p => p.y);
-    const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    // An L-shaped or notched block still gets one ridged roof, cut to the block's own cells.
-    const clipId = `roof-${x0}-${y0}`;
-    out.push(`<clipPath id="${clipId}">${rects(group)}</clipPath><g clip-path="url(#${clipId})">`);
-    const X = x0 * c, Y = y0 * c, w = (x1 - x0 + 1) * c, h = (y1 - y0 + 1) * c, ridgeEastWest = w >= h;
-    out.push(`<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="url(#t-boards-${ridgeEastWest ? 'h' : 'v'})"/>`
-      + `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="#4a2f1c" opacity="0.45"/>`
-      + (ridgeEastWest
-        ? `<rect x="${X}" y="${Y}" width="${w}" height="${h / 2}" fill="#fff" opacity="0.07"/><rect x="${X}" y="${Y + h / 2}" width="${w}" height="${h / 2}" fill="#000" opacity="0.25"/>`
-          + `<path d="M${X} ${Y + h / 2}h${w}" stroke="#1c140c" stroke-width="5"/>`
-        : `<rect x="${X}" y="${Y}" width="${w / 2}" height="${h}" fill="#fff" opacity="0.07"/><rect x="${X + w / 2}" y="${Y}" width="${w / 2}" height="${h}" fill="#000" opacity="0.25"/>`
-          + `<path d="M${X + w / 2} ${Y}v${h}" stroke="#1c140c" stroke-width="5"/>`)
-      + `<rect x="${X}" y="${Y}" width="${w}" height="${h}" fill="none" stroke="#1c140c" stroke-width="3"/>` + '</g>');
   }
   for (const { x, y } of cellsWhere(t => t === 'H')) {
     const runsEastWest = WALL.has(tile(x - 1, y)) || WALL.has(tile(x + 1, y));
-    out.push(runsEastWest
+    body.push(runsEastWest
       ? `<rect x="${x * c + c * 0.44}" y="${y * c + c * 0.1}" width="${c * 0.12}" height="${c * 0.8}" fill="#0d0d0e"/>`
       : `<rect x="${x * c + c * 0.1}" y="${y * c + c * 0.44}" width="${c * 0.8}" height="${c * 0.12}" fill="#0d0d0e"/>`);
+  }
+  for (const { x, y } of cellsWhere(t => t === 'P')) {
+    const p = { x0: x, y0: y, w: 1, h: 1, X: x * c, Y: y * c, W: c, H: c, cx: (x + 0.5) * c, cy: (y + 0.5) * c, along: true };
+    body.push(hasProp('pillar') ? cellArt('pillar', p) : DRAW.P(p, drawCtx(indoorAt(x, y))));
   }
   for (const { x, y } of cellsWhere(t => t === 'h')) {
     if (hasProp('barricade')) {
       // One piece per square, drawn wide enough that neighbours join into one fence, turned to follow its line.
       const runsEastWest = tile(x - 1, y) === 'h' || tile(x + 1, y) === 'h' || !(tile(x, y - 1) === 'h' || tile(x, y + 1) === 'h');
-      out.push(propImage(pickProp('barricade'), (x + 0.5) * c, (y + 0.5) * c, c * 1.6, c * 1.6, (runsEastWest ? 0 : 90) + (propRand() < 0.5 ? 0 : 180)));
+      body.push(propImage(pickProp('barricade'), (x + 0.5) * c, (y + 0.5) * c, c * 1.6, c * 1.6, (runsEastWest ? 0 : 90) + (propRand() < 0.5 ? 0 : 180)));
       continue;
     }
     const i = c * 0.1;
-    out.push(`<rect x="${x * c + i}" y="${y * c + i}" width="${c - 2 * i}" height="${c - 2 * i}" rx="4" fill="url(#t-boards-h)" stroke="#20160d" stroke-width="3"/>`
+    body.push(`<rect x="${x * c + i}" y="${y * c + i}" width="${c - 2 * i}" height="${c - 2 * i}" rx="4" fill="${tex('boards')}" stroke="#20160d" stroke-width="3"/>`
       + `<rect x="${x * c + i}" y="${y * c + i}" width="${c - 2 * i}" height="${c - 2 * i}" rx="4" fill="#6b4626" opacity="0.3"/>`);
   }
-  // Indoor obstacles: a run that fills its bounding box is one table; anything else, crates.
-  const seen = new Set();
-  for (const start of cellsWhere((t, x, y) => t === 'O' && indoorObstacle(x, y))) {
-    if (seen.has(key(start.x, start.y))) continue;
-    const group = [], stack = [start];
-    seen.add(key(start.x, start.y));
-    while (stack.length) {
-      const p = stack.pop(); group.push(p);
-      for (const [nx, ny] of [[p.x + 1, p.y], [p.x - 1, p.y], [p.x, p.y + 1], [p.x, p.y - 1]]) {
-        if (tile(nx, ny) === 'O' && !seen.has(key(nx, ny))) { seen.add(key(nx, ny)); stack.push({ x: nx, y: ny }); }
+
+  // ---- 5. Surfaces drawn as pieces: rugs and stairs.
+  for (const letter of ['u', 'S']) for (const p of piecesOf(letter)) {
+    if (letter === 'u' && hasProp('rug')) body.push(fitArt('rug', p));
+    else body.push(DRAW_SURFACE[letter](p, drawCtx(true)));
+  }
+  if (used.has('u')) defs.push('<linearGradient id="rug-sheen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient>');
+  if (used.has('S')) defs.push('<linearGradient id="stairs-shade-h" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>',
+    '<linearGradient id="stairs-shade-v" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.45"/></linearGradient>');
+
+  // ---- 6. Objects.
+  const objectLetters = Object.keys(terrain).filter(t => terrain[t].group === 'object');
+  for (const letter of objectLetters) {
+    if (letter === 'O') continue;
+    for (const p of piecesOf(letter)) {
+      const kind = KIND_OF[letter], indoor = indoorAt(p.x0, p.y0);
+      if (letter === 't' && hasProp('table-set') && propRand() < ({ poor: 0.35, common: 0.6, rich: 0.75 })[style.wealth]) {
+        // A table with its chairs: art one or two squares wider than the table, centred on it.
+        const long = Math.max(p.w, p.h), short = Math.min(p.w, p.h);
+        const sets = forBiome(props['table-set']).filter(e => Math.max(...e.size) === long && [short + 1, short + 2].includes(Math.min(...e.size)));
+        if (sets.length) { body.push(fitArt('table-set', p, [0, Math.min(...sets[0].size) - short])); continue; }
       }
+      if (kind && hasProp(kind)) {
+        body.push(JOINED.has(letter) ? fitArt(kind, p) : cellArt(kind, p));
+        if (letter === 't' && hasProp('table-dressing') && propRand() < 0.7) body.push(fitArt('table-dressing', p));
+        continue;
+      }
+      body.push(DRAW[letter](p, drawCtx(indoor)));
+    }
+  }
+  // The generic obstacle: indoors a rectangular run is a table and anything else a crate or barrel;
+  // outdoors a tree, bush or rock from the pack, or a drawn boulder.
+  const seenO = new Set();
+  for (const start of cellsWhere(t => t === 'O')) {
+    if (seenO.has(key(start.x, start.y))) continue;
+    const indoor = indoorAt(start.x, start.y);
+    const group = [start];
+    seenO.add(key(start.x, start.y));
+    for (let i = 0; i < group.length; i++) for (const [nx, ny] of [[group[i].x + 1, group[i].y], [group[i].x - 1, group[i].y], [group[i].x, group[i].y + 1], [group[i].x, group[i].y - 1]]) {
+      if (tile(nx, ny) === 'O' && indoorAt(nx, ny) === indoor && !seenO.has(key(nx, ny))) { seenO.add(key(nx, ny)); group.push({ x: nx, y: ny }); }
     }
     const xs = group.map(p => p.x), ys = group.map(p => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const pieces = group.length > 1 && group.length === (x1 - x0 + 1) * (y1 - y0 + 1) ? [{ x0, y0, x1, y1, table: true }] : group.map(p => ({ x0: p.x, y0: p.y, x1: p.x, y1: p.y, table: false }));
-    for (const piece of pieces) {
-      const pw = piece.x1 - piece.x0 + 1, ph = piece.y1 - piece.y0 + 1;
-      const cx = (piece.x0 + pw / 2) * c, cy = (piece.y0 + ph / 2) * c;
-      if (piece.table && hasProp('table')) {
-        // Prefer art made for this footprint, either way round; turn it to match the run.
-        const long = Math.max(pw, ph), short = Math.min(pw, ph), along = pw >= ph;
-        // Art made for this footprint, else art as wide as the run (to repeat along it), else any.
-        const exactFit = e => Math.max(...e.size) === long && Math.min(...e.size) === short;
-        const entry = pickProp('table', props.table.some(exactFit) ? exactFit : e => Math.min(...e.size) === short);
-        // No art this long: repeat the art along the run, each copy its own length (the last one squeezed).
-        const exact = Math.max(...entry.size) === long && Math.min(...entry.size) === short;
-        const step = exact ? long : Math.min(long, Math.max(1, Math.round(Math.max(...entry.size) * short / Math.min(...entry.size))));
-        const artAlong = entry.size[0] >= entry.size[1];
-        for (let at = 0; at < long; at += step) {
-          const n = Math.min(step, long - at);
-          const sx = along ? (piece.x0 + at + n / 2) * c : cx, sy = along ? cy : (piece.y0 + at + n / 2) * c;
-          const [w, h] = along ? [n * c, short * c] : [short * c, n * c];
-          out.push(artAlong === along ? propImage(entry, sx, sy, w, h) : propImage(entry, sx, sy, h, w, 90));
-        }
-        continue;
-      }
-      if (!piece.table && (hasProp('crate') || hasProp('barrel'))) {
-        const kind = hasProp('crate') && hasProp('barrel') ? (propRand() < 0.5 ? 'crate' : 'barrel') : hasProp('crate') ? 'crate' : 'barrel';
-        out.push(propImage(pickProp(kind), cx, cy, c * 0.9, c * 0.9, Math.floor(propRand() * 4) * 90));
-        continue;
-      }
-      const i = c * (piece.table ? 0.14 : 0.12), X = piece.x0 * c + i, Y = piece.y0 * c + i;
-      const w = (piece.x1 - piece.x0 + 1) * c - 2 * i, h = (piece.y1 - piece.y0 + 1) * c - 2 * i;
-      out.push(`<rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="${piece.table ? 8 : 4}" fill="url(#t-floor)" stroke="#1e140b" stroke-width="3"/>`
-        + `<rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="${piece.table ? 8 : 4}" fill="#8a5a2b" opacity="0.35"/>`
-        + `<path d="M${X + 6} ${Y + 4}h${w - 12}" stroke="#fff" stroke-opacity="0.2" stroke-width="2"/>`
-        + (piece.table ? '' : `<path d="M${X + 4} ${Y + 4}L${X + w - 4} ${Y + h - 4}M${X + w - 4} ${Y + 4}L${X + 4} ${Y + h - 4}" stroke="#3a2614" stroke-width="4" opacity="0.8"/>`
-          + `<rect x="${X + 3}" y="${Y + 3}" width="${w - 6}" height="${h - 6}" rx="3" fill="none" stroke="#3a2614" stroke-width="3" opacity="0.8"/>`));
-    }
-  }
-  for (const { x, y } of cellsWhere((t, x, y) => t === 'O' && !indoorObstacle(x, y))) {
-    const kinds = Object.keys(OUTDOOR).filter(hasProp);
-    if (kinds.length) {
-      const total = kinds.reduce((sum, k) => sum + OUTDOOR[k][0], 0);
-      let roll = propRand() * total, kind = kinds[kinds.length - 1];
-      for (const k of kinds) { if ((roll -= OUTDOOR[k][0]) < 0) { kind = k; break; } }
-      const [, low, high] = OUTDOOR[kind], scale = low + propRand() * (high - low);
-      out.push(propImage(pickProp(kind), (x + 0.5) * c, (y + 0.5) * c, c * scale, c * scale, propRand() * 360));
+    const one = (x, y, w = 1, h = 1) => ({ x0: x, y0: y, w, h, X: x * c, Y: y * c, W: w * c, H: h * c, cx: (x + w / 2) * c, cy: (y + h / 2) * c, along: w >= h });
+    if (indoor && group.length > 1 && group.length === (x1 - x0 + 1) * (y1 - y0 + 1)) {
+      const p = one(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
+      body.push(hasProp('table') ? fitArt('table', p) : DRAW.t(p, drawCtx(true)));
       continue;
     }
-    // A boulder: an irregular, seeded outline.
-    const points = Array.from({ length: 10 }, (_, k) => {
-      const angle = (k / 10) * Math.PI * 2, r = c * (0.33 + rand() * 0.12);
-      return `${((x + 0.5) * c + Math.cos(angle) * r).toFixed(1)},${((y + 0.5) * c + Math.sin(angle) * r).toFixed(1)}`;
-    });
-    out.push(`<polygon points="${points.join(' ')}" fill="url(#t-boulder)" stroke="#1d1f1a" stroke-width="3" stroke-linejoin="round"/>`
-      + `<polygon points="${points.join(' ')}" fill="#000" opacity="0.12"/>`);
+    for (const { x, y } of group) {
+      const p = one(x, y);
+      if (indoor) {
+        const kinds = ['crate', 'barrel'].filter(hasProp);
+        body.push(kinds.length ? cellArt(kinds[Math.floor(propRand() * kinds.length)], p) : DRAW.x(p, drawCtx(true)));
+      } else {
+        const kinds = ['tree', 'bush', 'rock'].filter(hasProp);
+        body.push(kinds.length ? cellArt(kinds[Math.floor(propRand() * kinds.length)], p) : DRAW.R(p, drawCtx(false)));
+      }
+    }
   }
 
-  out.push(`<rect width="${W}" height="${H}" fill="url(#vignette)"/>`);
-  if (gm) out.push(...gmMarkers(map, cell));
-  out.push('</svg>');
-  return out.join('\n');
+  // ---- 7. Ground clutter: pack decor where there is some, small drawn touches by biome otherwise.
+  // Walkable open squares only, small and flat.
+  const DECOR_COLORS = { meadow: ['#f2e35b', '#e86ab0', '#ffffff', '#b07ad8'], town: ['#f2e35b', '#ffffff'], jungle: ['#ff5a3a', '#ffd23a', '#e83aa0'],
+    autumn: ['#d8742a', '#b8401a', '#e0b030', '#8a3a14'], forest: ['#6a4a2a', '#8a6a3a', '#4a6a2a'], winter: ['#ffffff', '#e8f2f8'],
+    desert: ['#a08a6a', '#7a6a50', '#c8b08a'], mountain: ['#8a8680', '#6a6660'], cave: ['#6a6660', '#4a4844', '#7ad0c0'],
+    dungeon: ['#6a6660', '#d8d0c0'], swamp: ['#6a7a3a', '#4a5a2a', '#8a9a4a'], volcanic: ['#3a3430', '#ff7a2a'] };
+  const openOutdoor = (x, y) => tile(x, y) === eff[y][x] && ['.', 'g', 's', 'n'].includes(eff[y][x]);
+  const openIndoor = (x, y) => tile(x, y) === 'f' || tile(x, y) === 'a';
+  for (const [kind, test, chance] of [['decor-outdoor', openOutdoor, 0.08], ['decor-indoor', openIndoor, style.wealth === 'poor' ? 0.08 : style.wealth === 'rich' ? 0.015 : 0.04]]) {
+    for (const { x, y } of cellsWhere((_, x, y) => test(x, y))) {
+      if (propRand() >= chance) continue;
+      if (hasProp(kind)) {
+        // Drawn at the art's own footprint (pack art leaves room around a small item), capped at 1.5 squares.
+        const entry = pickProp(kind), scale = 0.85 + propRand() * 0.25;
+        const [w, h] = entry.size.map(n => Math.min(1.5, n) * c * scale);
+        body.push(propImage(entry, (x + 0.3 + propRand() * 0.4) * c, (y + 0.3 + propRand() * 0.4) * c, w, h, propRand() * 360));
+      } else if (kind === 'decor-outdoor') {
+        const colors = DECOR_COLORS[style.decor] ?? DECOR_COLORS.meadow;
+        for (let n = 0; n < 5; n++) body.push(`<circle cx="${((x + 0.25 + propRand() * 0.5) * c).toFixed(1)}" cy="${((y + 0.25 + propRand() * 0.5) * c).toFixed(1)}" r="${(c * (0.03 + propRand() * 0.03)).toFixed(1)}" fill="${colors[Math.floor(propRand() * colors.length)]}" opacity="0.9"/>`);
+      } else {
+        const x0 = (x + 0.2 + propRand() * 0.6) * c, y0 = (y + 0.2 + propRand() * 0.6) * c;
+        body.push(`<path d="M${x0.toFixed(1)} ${y0.toFixed(1)}l${(c * 0.2).toFixed(1)} ${(c * 0.05).toFixed(1)}" stroke="#3a2614" stroke-width="3" opacity="0.6" transform="rotate(${(propRand() * 360).toFixed(0)} ${x0.toFixed(1)} ${y0.toFixed(1)})"/>`);
+      }
+    }
+  }
+
+  // ---- 8. Light and atmosphere: time of day, glows, the biome's tint and the adventure's cast, vignette.
+  if (style.time === 'dusk') body.push(full('#ff8a4a', ' opacity="0.1"'), full('#2a1a4a', ' opacity="0.14"'));
+  if (style.time === 'night') body.push(full('#0a1430', ' opacity="0.42"'));
+  const glowStrength = { day: 0.18, dusk: 0.32, night: 0.5 }[style.time];
+  const lit = cellsWhere(t => LIGHTS[t]);
+  if (lit.length) {
+    defs.push('<radialGradient id="glow"><stop offset="0" stop-color="#ffb347" stop-opacity="1"/><stop offset="0.5" stop-color="#ff8a2a" stop-opacity="0.35"/><stop offset="1" stop-color="#ff6a1a" stop-opacity="0"/></radialGradient>');
+    for (const { x, y, t } of lit) {
+      // Lava glows from every few cells; a hearth from each.
+      if (t === 'l' && (x + y) % 2) continue;
+      body.push(`<circle cx="${(x + 0.5) * c}" cy="${(y + 0.5) * c}" r="${(LIGHTS[t] * c).toFixed(1)}" fill="url(#glow)" opacity="${glowStrength}"/>`);
+    }
+  }
+  if (style.tint) body.push(full(style.tint[0], ` opacity="${style.tint[1]}"`));
+  if (style.cast[0]) body.push(full(style.cast[0], ` opacity="${style.cast[1]}"`));
+  defs.push(`<radialGradient id="vignette" cx="50%" cy="50%" r="75%"><stop offset="60%" stop-color="#000" stop-opacity="0"/><stop offset="100%" stop-color="#000" stop-opacity="${style.time === 'night' ? 0.5 : 0.32}"/></radialGradient>`);
+  body.push(full('url(#vignette)'));
+  if (gm) body.push(...gmMarkers(map, cell));
+
+  return [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`, '<defs>', ...defs, '</defs>', ...body.filter(Boolean), '</svg>'].join('\n');
 }
+
+// Exported for tests: the tiles painted with uneven natural edges.
+export const NATURAL_GROUND = [...NATURAL_TILES];

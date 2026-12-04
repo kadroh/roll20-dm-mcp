@@ -10,7 +10,21 @@ import { PROP_DIR, PROP_KINDS } from './map-art.mjs';
 
 // Each kind: names that must match, and names that rule a file out (e.g. a "tree stump" is not a tree).
 export const KEYWORDS = {
-  table: [/\btables?\b|_table|table_/i, /chair|cloth_only|leg|broken|round_small/i],
+  table: [/\btables?\b|_table|table_/i, /chair|arrangement|cloth_only|leg|broken|round_small/i],
+  'table-set': [/table_arrangement.*filled|tables?_with_chairs/i, /broken/i],
+  bed: [/\bbed\b|_bed|bed_|bunk/i, /bedroll|flower|broken/i],
+  counter: [/counter|bar_top/i, /broken/i],
+  shelf: [/shel(f|ves)|bookcase/i, /broken/i],
+  hearth: [/fireplace|hearth|campfire|fire_pit/i, /broken/i],
+  altar: [/altar/i, /broken/i],
+  well: [/\bwell\b|_well|well_/i, /broken/i],
+  statue: [/statue/i, /broken|base_only/i],
+  pillar: [/pillar|column/i, /broken|rubble/i],
+  cart: [/\bcart\b|_cart|cart_|wagon/i, /broken|wheel/i],
+  tent: [/\btent\b|_tent|tent_/i, /broken|pole/i],
+  stall: [/stall|market_stand/i, /broken/i],
+  gravestone: [/gravestone|tombstone|headstone/i, /broken/i],
+  rug: [/\brugs?\b|_rug|rug_|carpet/i, /rolled/i],
   crate: [/crate/i, /broken|open|lid|plank/i],
   barrel: [/barrel/i, /broken|open|lid|stave|rack/i],
   tree: [/\b(tree|oak|pine|birch|maple|willow)\b|_tree|tree_/i, /stump|log|dead|branch|root|shadow_only/i],
@@ -36,6 +50,7 @@ export function walk(dir) {
 export function draftProps(files, root) {
   const props = {};
   for (const kind of PROP_KINDS) {
+    if (!KEYWORDS[kind]) continue;
     const [want, avoid] = KEYWORDS[kind];
     const picks = files.filter(f => { const n = relative(root, f); return want.test(n) && !avoid.test(n); }).sort().slice(0, MAX_PER_KIND);
     if (!picks.length) continue;
