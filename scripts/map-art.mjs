@@ -11,7 +11,7 @@
 // noise, blurred with sharp) and scaled up by the SVG renderer: SVG noise filters took ~30 s a map.
 // Everything is seeded from the map, so the same map always renders the same image.
 import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { renderMap, validateMap, gmMarkers } from './map-builder.mjs';
@@ -21,6 +21,7 @@ export const TEXTURE_KEYS = ['grass', 'grassPatch', 'dirt', 'rubble', 'floor', '
 const RASTER = 16;
 
 // { key: data URI } for every texture in the manifest, or null when any is missing.
+/** @returns {Record<string, string> | null} */
 export function loadArtTextures(dir = TEXTURE_DIR) {
   const manifestPath = join(dir, 'manifest.json');
   if (!existsSync(manifestPath)) return null;
@@ -35,11 +36,46 @@ export function loadArtTextures(dir = TEXTURE_DIR) {
   return out;
 }
 
-let cached;
-// The players' (or GM preview) image as SVG: textured when the textures are present, flat otherwise.
+// Optional prop pack: top-down PNGs (with transparency) that a table supplies itself, e.g. Forgotten
+// Adventures' free core pack, unzipped under assets/local/ (gitignored: such packs may not be shared).
+// assets/local/props.json maps each kind below to files, paths relative to assets/local, with the
+// size in squares the art is drawn for:
+//   { "props": { "table": [{ "file": "fa-core/Table_Long_A.png", "size": [2, 1] }], "barrel": ["fa-core/Barrel_A.png"] } }
+// Any kind left out is drawn by the fallback shapes. Decor kinds must be flat ground clutter (flowers,
+// tufts, scraps, stains): they land on walkable squares, so they must never look like they block.
+export const PROP_DIR = fileURLToPath(new URL('../assets/local/', import.meta.url));
+export const PROP_KINDS = ['table', 'crate', 'barrel', 'tree', 'rock', 'decor-outdoor', 'decor-indoor'];
+const PROP_FILE = /\.(png|webp)$/i;
+
+// { kind: [{ href, size: [w, h] }] } for the kinds with usable files, or null when there is no pack.
+export function loadPropPack(dir = PROP_DIR) {
+  const manifestPath = join(dir, 'props.json');
+  if (!existsSync(manifestPath)) return null;
+  const { props = {} } = JSON.parse(readFileSync(manifestPath, 'utf8'));
+  const root = resolve(dir), out = {};
+  for (const kind of PROP_KINDS) {
+    const entries = (Array.isArray(props[kind]) ? props[kind] : []).map(entry => typeof entry === 'string' ? { file: entry } : entry);
+    const usable = [];
+    for (const entry of entries) {
+      const path = typeof entry?.file === 'string' ? resolve(root, entry.file) : '';
+      // Only image files inside the pack folder; a bad entry is skipped, not fatal.
+      if (!path || !path.startsWith(root + sep) || !PROP_FILE.test(path) || !existsSync(path)) continue;
+      const size = Array.isArray(entry.size) && entry.size.length === 2 && entry.size.every(n => Number.isFinite(n) && n > 0 && n <= 6) ? entry.size : [1, 1];
+      const type = /\.webp$/i.test(path) ? 'image/webp' : 'image/png';
+      usable.push({ href: `data:${type};base64,${readFileSync(path).toString('base64')}`, size });
+    }
+    if (usable.length) out[kind] = usable;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+let cached, cachedProps;
+// The players' (or GM preview) image as SVG: textured when the textures are present, flat otherwise;
+// props from the local pack where one is installed, drawn shapes where not.
 export async function renderPlayerMap(map, { gm = false, cell = 70 } = {}) {
   if (cached === undefined) cached = loadArtTextures();
-  return cached ? renderMapArt(map, { textures: cached, gm, cell }) : renderMap(map, { gm, cell });
+  if (cachedProps === undefined) cachedProps = loadPropPack();
+  return cached ? renderMapArt(map, { textures: cached, props: cachedProps, gm, cell }) : renderMap(map, { gm, cell });
 }
 
 function seededRandom(text) {
@@ -72,8 +108,8 @@ function valueNoise(seed) {
 const INDOOR = new Set(['f', '+']);
 const WALL = new Set(['#', 'H']);
 
-/** @param {any} map @param {{ textures?: Record<string, string> | null, gm?: boolean, cell?: number }} [options] */
-export async function renderMapArt(map, { textures, gm = false, cell = 70 } = {}) {
+/** @param {any} map @param {{ textures?: Record<string, string> | null, props?: Record<string, { href: string, size: number[] }[]> | null, gm?: boolean, cell?: number }} [options] */
+export async function renderMapArt(map, { textures, props = null, gm = false, cell = 70 } = {}) {
   const { width, height } = validateMap(map);
   if (!textures || TEXTURE_KEYS.some(key => !textures[key])) throw new Error('Map art needs every texture');
   const W = width * cell, H = height * cell, c = cell;
@@ -87,6 +123,17 @@ export async function renderMapArt(map, { textures, gm = false, cell = 70 } = {}
     `<rect x="${x * c + inset}" y="${y * c + inset}" width="${c - 2 * inset}" height="${c - 2 * inset}" ${attrs}/>`).join('');
   const neighbours4 = (x, y) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].map(([nx, ny]) => tile(nx, ny));
   const indoorObstacle = (x, y) => neighbours4(x, y).some(t => INDOOR.has(t));
+  // Props have their own random stream, so adding or removing a pack never changes the ground.
+  const propRand = seededRandom(`props|${map.name}|${map.rows.join('/')}`);
+  const hasProp = kind => Boolean(props?.[kind]?.length);
+  const pickProp = (kind, fits = () => true) => {
+    const list = props?.[kind] ?? [], fitting = list.filter(fits), from = fitting.length ? fitting : list;
+    return from.length ? from[Math.floor(propRand() * from.length)] : null;
+  };
+  const propDrawn = (x, y) => indoorObstacle(x, y) ? ['table', 'crate', 'barrel'].some(hasProp) : ['tree', 'rock'].some(hasProp);
+  // A prop image centred on (cx, cy), w x h pixels before rotation.
+  const propImage = (entry, cx, cy, w, h, angle = 0) =>
+    `<image href="${entry.href}" x="${(cx - w / 2).toFixed(1)}" y="${(cy - h / 2).toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" preserveAspectRatio="xMidYMid meet"${angle ? ` transform="rotate(${angle.toFixed(1)} ${cx.toFixed(1)} ${cy.toFixed(1)})"` : ''}/>`;
   // The tile under a point after an uneven push: what makes natural edges wobble.
   const warped = (u, v, amp = 0.42, freq = 1.1) => clampedTile(u + (warpX(u * freq, v * freq) - 0.5) * 2 * amp, v + (warpY(u * freq, v * freq) - 0.5) * 2 * amp);
 
@@ -122,7 +169,8 @@ export async function renderMapArt(map, { textures, gm = false, cell = 70 } = {}
     const x = Math.floor(u), y = Math.floor(v), t = tile(x, y), fx = u - x, fy = v - y;
     if (WALL.has(t)) return 1;
     if (t === 'h') return fx > 0.1 && fx < 0.9 && fy > 0.1 && fy < 0.9 ? 1 : 0;
-    if (t === 'O') return Math.hypot(fx - 0.5, fy - 0.5) < 0.4 ? 1 : 0;
+    // Pack art carries its own shadow.
+    if (t === 'O') return !propDrawn(x, y) && Math.hypot(fx - 0.5, fy - 0.5) < 0.4 ? 1 : 0;
     return 0;
   };
   masks.shadow = await png(await blurred(raster((u, v) => solid(u - 0.12, v - 0.16)), 0.08));
@@ -184,6 +232,17 @@ export async function renderMapArt(map, { textures, gm = false, cell = 70 } = {}
     out.push(eastWest
       ? `<rect x="${x * c}" y="${y * c + c * 0.36}" width="${c}" height="${c * 0.28}" fill="url(#t-boards-h)" stroke="#2a1d12" stroke-width="2"/>`
       : `<rect x="${x * c + c * 0.36}" y="${y * c}" width="${c * 0.28}" height="${c}" fill="url(#t-boards-v)" stroke="#2a1d12" stroke-width="2"/>`);
+  }
+
+  // Ground clutter from the pack, if it has any: a few grass squares outdoors, fewer floor squares
+  // inside. Walkable squares only, small and flat, under the shading so it sits in the ground.
+  for (const [kind, test, chance] of [['decor-outdoor', t => t === '.', 0.06], ['decor-indoor', t => t === 'f', 0.04]]) {
+    if (!hasProp(kind)) continue;
+    for (const { x, y } of cellsWhere(test)) {
+      if (propRand() >= chance) continue;
+      const size = c * (0.45 + propRand() * 0.4);
+      out.push(propImage(pickProp(kind), (x + 0.2 + propRand() * 0.6) * c, (y + 0.2 + propRand() * 0.6) * c, size, size, propRand() * 360));
+    }
   }
 
   // 3. Depth.
@@ -250,6 +309,29 @@ export async function renderMapArt(map, { textures, gm = false, cell = 70 } = {}
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     const pieces = group.length > 1 && group.length === (x1 - x0 + 1) * (y1 - y0 + 1) ? [{ x0, y0, x1, y1, table: true }] : group.map(p => ({ x0: p.x, y0: p.y, x1: p.x, y1: p.y, table: false }));
     for (const piece of pieces) {
+      const pw = piece.x1 - piece.x0 + 1, ph = piece.y1 - piece.y0 + 1;
+      const cx = (piece.x0 + pw / 2) * c, cy = (piece.y0 + ph / 2) * c;
+      if (piece.table && hasProp('table')) {
+        // Prefer art made for this footprint, either way round; turn it to match the run.
+        const long = Math.max(pw, ph), short = Math.min(pw, ph), along = pw >= ph;
+        const entry = pickProp('table', e => Math.max(...e.size) === long && Math.min(...e.size) === short);
+        // No art this long: repeat the art along the run, each copy its own length (the last one squeezed).
+        const exact = Math.max(...entry.size) === long && Math.min(...entry.size) === short;
+        const step = exact ? long : Math.min(long, Math.max(1, Math.round(Math.max(...entry.size) * short / Math.min(...entry.size))));
+        const artAlong = entry.size[0] >= entry.size[1];
+        for (let at = 0; at < long; at += step) {
+          const n = Math.min(step, long - at);
+          const sx = along ? (piece.x0 + at + n / 2) * c : cx, sy = along ? cy : (piece.y0 + at + n / 2) * c;
+          const [w, h] = along ? [n * c, short * c] : [short * c, n * c];
+          out.push(artAlong === along ? propImage(entry, sx, sy, w, h) : propImage(entry, sx, sy, h, w, 90));
+        }
+        continue;
+      }
+      if (!piece.table && (hasProp('crate') || hasProp('barrel'))) {
+        const kind = hasProp('crate') && hasProp('barrel') ? (propRand() < 0.5 ? 'crate' : 'barrel') : hasProp('crate') ? 'crate' : 'barrel';
+        out.push(propImage(pickProp(kind), cx, cy, c * 0.9, c * 0.9, Math.floor(propRand() * 4) * 90));
+        continue;
+      }
       const i = c * (piece.table ? 0.14 : 0.12), X = piece.x0 * c + i, Y = piece.y0 * c + i;
       const w = (piece.x1 - piece.x0 + 1) * c - 2 * i, h = (piece.y1 - piece.y0 + 1) * c - 2 * i;
       out.push(`<rect x="${X}" y="${Y}" width="${w}" height="${h}" rx="${piece.table ? 8 : 4}" fill="url(#t-floor)" stroke="#1e140b" stroke-width="3"/>`
@@ -260,6 +342,13 @@ export async function renderMapArt(map, { textures, gm = false, cell = 70 } = {}
     }
   }
   for (const { x, y } of cellsWhere((t, x, y) => t === 'O' && !indoorObstacle(x, y))) {
+    if (hasProp('tree') || hasProp('rock')) {
+      // Trees spread a little past their square (canopy over ground); rocks stay inside it.
+      const kind = hasProp('tree') && hasProp('rock') ? (propRand() < 0.65 ? 'tree' : 'rock') : hasProp('tree') ? 'tree' : 'rock';
+      const scale = kind === 'tree' ? 1.35 + propRand() * 0.4 : 0.85 + propRand() * 0.15;
+      out.push(propImage(pickProp(kind), (x + 0.5) * c, (y + 0.5) * c, c * scale, c * scale, propRand() * 360));
+      continue;
+    }
     // A boulder: an irregular, seeded outline.
     const points = Array.from({ length: 10 }, (_, k) => {
       const angle = (k / 10) * Math.PI * 2, r = c * (0.33 + rand() * 0.12);
