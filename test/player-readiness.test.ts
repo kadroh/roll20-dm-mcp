@@ -1,7 +1,7 @@
 import {it,expect} from 'vitest';
 import {assessPlayerReadiness,readinessSummary} from '../scripts/player-readiness.mjs';
 function fixture(){return {group:{confirmed:true,members:[{id:'p',name:'Player'}]},campaign:{playerpageid:'page'},page:{dynamic_lighting_enabled:true,daylight_mode_enabled:true,daylightModeOpacity:1},tokens:{t:{layer:'objects',represents:'c',width:70,height:70,has_bright_light_vision:true}},characters:{c:{controlledby:'p',name:'Hero'}},sheets:{c:{sheet:{sheetName:'dnd2024byroll20'},values:{hp_current:15,hp_max:15,ac:14,initiative_bonus:1}}},receipts:{}};}
-it('requires an actual player confirmation after successful structural checks',()=>{const f:any=fixture();let r=assessPlayerReadiness(f);expect(r.ready).toBe(false);expect(r.players[0].structuralReady).toBe(true);f.receipts.p={fingerprint:r.players[0].fingerprint};expect(assessPlayerReadiness(f).ready).toBe(true);});
+it('requires an actual player confirmation after successful structural checks',()=>{const f:any=fixture();const r=assessPlayerReadiness(f);expect(r.ready).toBe(false);expect(r.players[0].structuralReady).toBe(true);f.receipts.p={fingerprint:r.players[0].fingerprint};expect(assessPlayerReadiness(f).ready).toBe(true);});
 it('invalidates confirmation when token, character, page or lighting changes',()=>{
  for(const change of [(f:any)=>{f.tokens.new=f.tokens.t;delete f.tokens.t;},(f:any)=>{f.campaign.playerpageid='new';},(f:any)=>{f.page.daylightModeOpacity=.5;},(f:any)=>{f.tokens.t.night_vision_distance=60;}]){const f:any=fixture();f.receipts.p={fingerprint:assessPlayerReadiness(f).players[0].fingerprint};change(f);expect(assessPlayerReadiness(f).ready).toBe(false);}
 });
