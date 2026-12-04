@@ -117,6 +117,12 @@ export interface SheetCarrierOptions {
   sheetName?: string;
   /** Beacon computed properties: name -> value (or {current, max}). Becomes computedSummary. */
   computed?: Record<string, unknown>;
+  /**
+   * Repeating sections held as computed properties: name -> rows. Modelled on the live 2024 sheet
+   * (2026-12-04): args is a LIST [row, field?, value?] with row "$N"; field defaults to "current";
+   * no row answers with an error roll template; an object makes Roll20 throw "(a || []).map is not a function".
+   */
+  repeating?: Record<string, Array<Record<string, unknown>>>;
   /** Computed properties that reject a write (Roll20: "the computed doesn't exist or is read-only"). */
   readOnlyComputed?: string[];
   /** Computed properties whose setComputed resolves but silently ignores the payload. */
@@ -692,11 +698,21 @@ export class Roll20Emulator {
       sheetName: opts.sheetName ?? (version === "1.5" ? "D&D 5E 2024" : "D&D 5E by Roll20"),
       // v1.0 has neither summary — that is how sheetContext() tells the sheets apart.
       ...(version === "1.5"
-        ? { computedSummary: Object.keys(values), actionSummary: [...(opts.actions ?? [])] }
+        ? { computedSummary: [...Object.keys(values), ...Object.keys(opts.repeating ?? {})], actionSummary: [...(opts.actions ?? [])] }
         : {}),
     });
 
     const record = (fn: string, args: unknown[]): void => { this.sheetCalls.push({ fn, args }); };
+    const repeating = (opts.repeating ?? {}) as Record<string, Array<Record<string, unknown>>>;
+    // Returns a rejection, an error-template string, or the addressed row and field.
+    const repeatingRow = (property: string, args: unknown): { reject?: Error; refusal?: string; row?: Record<string, unknown>; field?: string; rest?: unknown[] } => {
+      if (args !== undefined && !Array.isArray(args)) return { reject: new TypeError("(a || []).map is not a function") };
+      const [index, field = "current", ...rest] = (args ?? []) as unknown[];
+      const row = typeof index === "string" ? repeating[property][Number(index.replace(/^\$/, ""))] : undefined;
+      if (index === undefined) return { refusal: "&{template:error} {{message=You must provide an index or ID.}}" };
+      if (!row) return { refusal: "&{template:error} {{message=No such row.}}" };
+      return { row, field: String(field), rest };
+    };
     const stalls = (name: unknown): boolean =>
       (model.stall ?? []).includes(String(name));
     const never = (): Promise<never> => new Promise<never>(() => {});
@@ -752,14 +768,26 @@ export class Roll20Emulator {
 
     if (version === "1.5") {
       Object.assign(carriers, {
-        getComputed: (call: { characterId: string; property: string }) => {
+        getComputed: (call: { characterId: string; property: string; args?: unknown }) => {
           record("getComputed", [call]);
           if (stalls(call.property)) return never();
+          if (Object.prototype.hasOwnProperty.call(repeating, call.property)) {
+            const r = repeatingRow(call.property, call.args);
+            if (r.reject) return Promise.reject(r.reject);
+            return Promise.resolve(r.refusal ?? r.row![r.field!]);
+          }
           return Promise.resolve(model.values[call.property]?.current);
         },
         setComputed: (call: { characterId: string; property: string; args?: unknown; value?: unknown }) => {
           record("setComputed", [call]);
           if (stalls(call.property)) return never();
+          if (Object.prototype.hasOwnProperty.call(repeating, call.property)) {
+            const r = repeatingRow(call.property, call.args);
+            if (r.reject) return Promise.reject(r.reject);
+            if (r.refusal) return Promise.reject(new Error(r.refusal));
+            r.row![r.field!] = r.rest![0];
+            return Promise.resolve();
+          }
           if (!Object.prototype.hasOwnProperty.call(model.values, call.property)) {
             return Promise.reject(new Error(`no such computed property: ${call.property}`));
           }

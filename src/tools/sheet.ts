@@ -57,6 +57,31 @@ async function unlandedWrites(
   return out;
 }
 
+// Beacon's args payload. Repeating sections take a LIST, verified live on the 2024 sheet
+// (2026-12-04): getComputed repeating_resource ["$0"] or ["$0","current"] -> 2, ["$0","name"] -> "Rage";
+// setComputed takes ["$0","current",value]. An object there makes Roll20 throw
+// "(a || []).map is not a function", so both shapes are accepted and the error gets a hint.
+const computedArgs = z.union([z.array(z.unknown()), z.record(z.string(), z.unknown())]).optional();
+const ARGS_HINT = 'Repeating sections take args as a list, not an object: ["$0","current"] reads row 0 '
+  + '(["$0","name"] its name), and set_computed_property takes ["$0","current",value].';
+
+async function computedCall<T>(command: Record<string, unknown>): Promise<T> {
+  try {
+    return await roll20.relayCommand<T>(command);
+  } catch (error) {
+    const message = (error as Error).message;
+    if (/\.map is not a function/.test(message)) throw new Error(`${message}. ${ARGS_HINT}`);
+    throw error;
+  }
+}
+
+// The 2024 sheet answers a repeating-section read with no index with an error roll template
+// instead of rejecting, e.g. "&{template:error} {{message=You must provide an index or ID.}}".
+function sheetErrorMessage(value: unknown): string | null {
+  if (typeof value !== 'string' || !value.startsWith('&{template:error}')) return null;
+  return value.match(/\{\{message=([^}]*)\}\}/)?.[1] ?? value;
+}
+
 export function registerSheetTools(server: McpServer): void {
   server.tool(
     "get_sheet_summary",
@@ -135,16 +160,18 @@ export function registerSheetTools(server: McpServer): void {
     "Read ONE Beacon computed property (Mod Script Sandbox v1.5 only). Use get_sheet_summary to list the available names. get_sheet_item is the better default — it reaches the same data and also works on v1.0 — but this is the carrier that takes Beacon's own args payload.",
     {
       property: z.string().describe("Computed property name, as listed by get_sheet_summary"),
-      args: z.record(z.string(), z.unknown()).optional().describe("Beacon's args payload for this property, if it takes one"),
+      args: computedArgs.describe("Beacon's args payload, if the property takes one. Repeating sections take a list: [\"$0\"] or [\"$0\",\"current\"] reads row 0's value, [\"$0\",\"name\"] its name (2024 sheet, e.g. repeating_resource)."),
       playerId: z.string().optional().describe("Roll20 player id to attribute the read to (some Beacon features, e.g. roll queries, need one). Defaults to the GM running the relay."),
       characterName: z.string().optional(),
       charSheetId: z.string().optional(),
     },
     async ({ property, args, playerId, characterName, charSheetId }) => {
       const charId = await resolveCharSheetId(characterName, charSheetId);
-      const r = await roll20.relayCommand<{ property: string; value: unknown; known: boolean; sheet: SheetStamp }>(
+      const r = await computedCall<{ property: string; value: unknown; known: boolean; sheet: SheetStamp }>(
         { action: "getComputed", charId, property, args, playerId }
       );
+      const sheetError = sheetErrorMessage(r.value);
+      if (sheetError) return fail(`The sheet refused the read of ${property}: ${sheetError} ${ARGS_HINT}`);
       return json({ charSheetId: charId, ...r });
     }
   );
@@ -155,14 +182,14 @@ export function registerSheetTools(server: McpServer): void {
     {
       property: z.string().describe("Computed property name, as listed by get_sheet_summary"),
       value: z.union([z.string(), z.number(), z.boolean()]).optional().describe("The new value, forwarded as call.value"),
-      args: z.record(z.string(), z.unknown()).optional().describe("Beacon's args payload, forwarded verbatim as call.args"),
+      args: computedArgs.describe("Beacon's args payload, forwarded verbatim as call.args. Repeating sections take a list [row, field, value], e.g. [\"$0\",\"current\",2] sets row 0 of repeating_resource (verified live on the 2024 sheet)."),
       playerId: z.string().optional().describe("Roll20 player id to attribute the write to. Defaults to the GM running the relay."),
       characterName: z.string().optional(),
       charSheetId: z.string().optional(),
     },
     async ({ property, value, args, playerId, characterName, charSheetId }) => {
       const charId = await resolveCharSheetId(characterName, charSheetId);
-      const r = await roll20.relayCommand<{
+      const r = await computedCall<{
         ok: boolean; verified: boolean | null; property: string; known: boolean;
         readBack: unknown; readBackError?: string; note: string; sheet: SheetStamp;
       }>({ action: "setComputed", charId, property, value, args, playerId });

@@ -517,3 +517,47 @@ describe("MCP tools over the carriers", () => {
     } finally { h10.teardown(); }
   });
 });
+
+// Live on the 2024 sheet (2026-12-04): repeating sections such as repeating_resource take args as a
+// LIST. An object made Roll20 throw "(a || []).map is not a function", which the tool schemas used
+// to force, since they accepted only an object.
+describe("repeating sections through the computed-property tools", () => {
+  let h: Harness;
+  let sheetId: string;
+
+  beforeEach(() => {
+    h = setupHarness({ seed: 207 });
+    sheetId = h.emu.createCharacter("Kekha", { strength: 16 }, "");
+    h.emu.installSheetCarriers({ repeating: { repeating_resource: [{ name: "Rage", current: 2, max: 2 }] } });
+  });
+  afterEach(() => { h.teardown(); });
+
+  it("get_computed_property reads a row's value and name with list args", async () => {
+    const value = await h.callTool("get_computed_property", { charSheetId: sheetId, property: "repeating_resource", args: ["$0"] });
+    expect(value.isError).toBe(false);
+    expect(value.json).toMatchObject({ value: 2, known: true });
+    const name = await h.callTool("get_computed_property", { charSheetId: sheetId, property: "repeating_resource", args: ["$0", "name"] });
+    expect(name.json).toMatchObject({ value: "Rage" });
+  });
+
+  it("set_computed_property writes a row with [row, field, value] and reads it back", async () => {
+    const r = await h.callTool("set_computed_property", { charSheetId: sheetId, property: "repeating_resource", args: ["$0", "current", 1] });
+    expect(r.isError).toBe(false);
+    expect(r.json).toMatchObject({ readBack: 1, verified: null });
+    const back = await h.callTool("get_computed_property", { charSheetId: sheetId, property: "repeating_resource", args: ["$0", "current"] });
+    expect(back.json).toMatchObject({ value: 1 });
+  });
+
+  it("explains the list form when object args make Roll20 throw", async () => {
+    await expect(h.callTool("get_computed_property", { charSheetId: sheetId, property: "repeating_resource", args: { row: "$0" } }))
+      .rejects.toThrow(/map is not a function.*take args as a list/);
+    await expect(h.callTool("set_computed_property", { charSheetId: sheetId, property: "repeating_resource", args: { row: "$0", value: 1 } }))
+      .rejects.toThrow(/take args as a list/);
+  });
+
+  it("reports the sheet's error template for a read with no row as an error, not a value", async () => {
+    const r = await h.callTool("get_computed_property", { charSheetId: sheetId, property: "repeating_resource" });
+    expect(r.isError).toBe(true);
+    expect(r.text).toMatch(/You must provide an index or ID\..*\["\$0","current"\]/);
+  });
+});
