@@ -106,6 +106,17 @@ export function nextAwaiting(turn, reply) {
   return { action: turn.message, roll: String(reply.awaitingRoll.roll).slice(0, 200), reason: String(reply.awaitingRoll.reason ?? '').slice(0, 300) };
 }
 
+// The plain line added under narration when the DM waits on a roll, so a player who missed an
+// in-story hint ("read her face...") still knows to roll. The target number stays hidden: a DC
+// the model wrote into the roll name is removed.
+export function rollPromptLine(character, awaiting) {
+  if (!awaiting?.roll) return '';
+  const roll = String(awaiting.roll).replace(/[,;(]?\s*\bDC\s*\d+\s*\)?/gi, '').replace(/\s{2,}/g, ' ').trim().slice(0, 120);
+  if (!roll) return '';
+  const who = String(character ?? '').trim().slice(0, 100);
+  return `Roll: ${who ? who + ', ' : ''}${roll}. Roll it from your character sheet.`;
+}
+
 // ---- Model-call allowances (agent mode) -------------------------------------------------------
 // NPC turns (and reaction resumes) have their own allowance, so a big fight never starves the
 // players; player messages are limited per party and per player, so five initiative rolls at once

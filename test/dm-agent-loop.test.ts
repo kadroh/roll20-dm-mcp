@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, openingStep, startOpening, openingDestination, openingTurn, OPENING_TRANSITION } from '../scripts/dm-agent-loop.mjs';
+import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, rollPromptLine, openingStep, startOpening, openingDestination, openingTurn, OPENING_TRANSITION } from '../scripts/dm-agent-loop.mjs';
 import { approvedTransition } from '../scripts/group-consent.mjs';
 
 const card = (inner: string, extra: Record<string, unknown> = {}) => ({ type: 'advancedroll', playerid: 'p1',
@@ -217,5 +217,20 @@ describe('opening a new adventure', () => {
     expect(turn.operator).toMatch(/setup/);
     expect(turn.operator).toMatch(/Do not roll, move tokens, reveal anyone or start a fight/);
     expect(turn.recentPublicHistory).toEqual([{ role: 'dm', content: 'You arrive.' }]);
+  });
+});
+
+describe('the plain roll line under narration', () => {
+  it('names the character and the roll', () => {
+    expect(rollPromptLine('Test Hero', { roll: 'Wisdom (Insight) check' })).toBe('Roll: Test Hero, Wisdom (Insight) check. Roll it from your character sheet.');
+  });
+  it('never shows the DC, however the model wrote it', () => {
+    for (const roll of ['Wisdom (Insight) check DC 12', 'Insight (DC 12)', 'Perception check, DC14', 'dc 13 Persuasion']) {
+      expect(rollPromptLine('Test Hero', { roll })).not.toMatch(/DC|\d/i);
+    }
+  });
+  it('adds nothing when no roll is awaited', () => {
+    expect(rollPromptLine('Test Hero', null)).toBe('');
+    expect(rollPromptLine('Test Hero', { roll: 'DC 12' })).toBe('');
   });
 });

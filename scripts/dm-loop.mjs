@@ -33,7 +33,7 @@ import { runMapTransition, automaticMapProtocol } from './scene-transition-clien
 import { runAgentTurn } from './dm-agent.mjs';
 import { COMBAT_FILE } from './agent-combat.mjs';
 import { loadAdventure, adventureSection } from './adventure.mjs';
-import { openingStep, startOpening, openingDestination, openingTurn, agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW,
+import { openingStep, startOpening, openingDestination, openingTurn, agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, rollPromptLine, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW,
   allowAgentCall, openReaction, recordReactionAnswer, reactionDue, reactionPrompt, reactionResumeTurn, reactionSeconds, MAX_REACTION_WINDOWS } from './dm-agent-loop.mjs';
 const AGENT = agentMode();
 let npcTurnsInARow = 0;
@@ -278,6 +278,7 @@ async function drain() {
         if (awaiting) { session.agentAwaiting[message.playerid] = awaiting; console.log('  Awaiting roll:', awaiting.roll); }
         else delete session.agentAwaiting[message.playerid];
         let text = reply.narration;
+        if (awaiting) text += '\n\n' + rollPromptLine(character, awaiting);
         if (reply.transition) { proposeTransition(group, reply.transition, message.playerid); text += ' ' + readinessText(group); }
         session.inFlight.phase = 'sending'; save();
         const result = await client.callTool({ name: 'send_narration', arguments: { text: safeNarration(text), speakAs: 'AI Dungeon Master' } });
