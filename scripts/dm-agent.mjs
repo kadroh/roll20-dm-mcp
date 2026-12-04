@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { claudeExecutable, subscriptionEnv, claudeCliModel, claudeEffort, redact } from './dm-claude.mjs';
+import { loadAdventure, adventureSection } from './adventure.mjs';
 
 const TIMEOUT_MS = 240_000;
 const repoRoot = fileURLToPath(new URL('../', import.meta.url));
@@ -110,7 +111,7 @@ export function parseAgentResult(stdout) {
   return { reply, usage: { model: Object.keys(result.modelUsage ?? {})[0] ?? null, turns: result.num_turns, durationMs: result.duration_ms, ...result.usage } };
 }
 
-export const agentInstructions = () => readFileSync(resolve('skills/dm-agent.md'), 'utf8');
+export const agentInstructions = () => readFileSync(resolve('skills/dm-agent.md'), 'utf8') + adventureSection(loadAdventure());
 
 // turn: { player, character, message, roll?, recent? } — or { operator: 'Run the NPC turn for X' }.
 export function runAgentTurn(turn, { onChild = () => {} } = {}) {

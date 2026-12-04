@@ -144,3 +144,20 @@ reads come back empty, and the agent rules forbid deriving a stat.
 `npx tsx scripts/agent-turn.ts --as "<character>" [--roll "<results>"] [--post] "<action>"`, or
 `--operator "Run the NPC turn for <name>"`. Without `--post` the narration is only printed; the tool
 calls land on the board either way.
+
+## Adventures (DM_ADVENTURE)
+
+`DM_ADVENTURE=adventures/<name>.md` gives both DMs a GM-only adventure brief: the agent DM's rules and
+the classic reply model (which also designs scene maps) get it appended, with the rule that secrets
+stay hidden until the players find them. Without it a new story opens at the village inn as before.
+`scripts/adventure.mjs` loads it (12,000 characters at most).
+
+To start a new adventure, stop the DM loop and run `node scripts/new-adventure.mjs` (`--dry-run` to
+preview). It moves `data/dm-poc/memory.json` and `agent-combat.json` into `data/dm-poc/archive/<time>/`,
+so the next loop starts with no history, a new map look and a fresh group roster. Nothing in Roll20
+changes, and character bindings and readiness receipts are kept. It refuses while the loop is running
+or a fight is in progress.
+
+`adventures/the-cold-forge.md` is a one-hour test adventure that touches every DM feature once: talk,
+a check, group-agreed travel to a newly drawn forge map, a hidden archer, a short fight with movement
+and an opportunity attack, a parley, sheet resources, and short and long rests.
