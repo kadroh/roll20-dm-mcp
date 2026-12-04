@@ -24,18 +24,31 @@ export function proposeTransition(group, proposal, requester) {
   return group.pending;
 }
 
+const KIND_LABEL = { travel: 'Travel', scene_change: 'Scene change', rest: 'Rest', time_skip: 'Time skip', group_commitment: 'Group decision' };
+
+// The readiness question, set apart from the story on its own lines. Read in Roll20 chat, where
+// safeNarration turns **bold** into <strong> and each newline into a line break.
 export function readinessText(group) {
   const pending = group.pending;
   if (!pending) return 'No group transition is waiting.';
   const waiting = group.members.filter(m => pending.votes[m.id] !== 'ready').map(m => m.name);
-  return `Before we move on: ${pending.destination}. ${pending.reason}\nWe are staying in the current scene while anyone finishes an action or check.\n${group.confirmed ? `Waiting for: ${waiting.join(', ') || 'pending actions/checks to finish'}.` : 'The GM must confirm the active party in the DM window first (party all). Each participant should say join party in chat.'}\nEach player: say "ready ${pending.id}" to agree, "wait ${pending.id}" to hold, or "cancel ${pending.id}" to drop this proposal. Silence is not agreement. New actions reset readiness.`;
+  return [
+    `**${KIND_LABEL[pending.kind] ?? 'Next'}: ${pending.destination}**`,
+    pending.reason,
+    '',
+    group.confirmed
+      ? `Waiting for: ${waiting.join(', ') || 'actions and checks still in progress'}`
+      : 'The GM must confirm the party first (party all in the DM window). Each player says join party in chat.',
+    'Type **ready** to go, **wait** to stay a while longer, or **cancel** to drop it. Doing something else here first resets the vote.',
+  ].join('\n');
 }
 
 export function groupVote(group, message) {
-  const match = /^(ready|wait|cancel)\s+(\d+)\s*[.!]?$/i.exec(message.content.trim());
+  // The number is optional: only one proposal is ever open. A stale number is still refused.
+  const match = /^(ready|wait|cancel)(?:\s+#?(\d+))?\s*[.!]?$/i.exec(message.content.trim());
   if (!match || message.roll) return null;
   const pending = group.pending;
-  if (!pending || pending.id !== match[2]) return { accepted: false, text: 'That readiness question is no longer active.' };
+  if (!pending || (match[2] !== undefined && pending.id !== match[2])) return { accepted: false, text: 'That readiness question is no longer active.' };
   if (!group.confirmed || !group.members.some(m => m.id === message.playerid)) return { accepted: false, text: 'The active party must be confirmed before this vote can count.' };
   if (match[1].toLowerCase() === 'cancel') { group.pending = null; return { accepted: true, text: 'The group transition proposal is cancelled. We remain in the current scene.' }; }
   if (pending.votes[message.playerid] === match[1].toLowerCase()) return { accepted: true, unchanged: true,

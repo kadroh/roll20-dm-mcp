@@ -222,7 +222,7 @@ describe('opening a new adventure', () => {
 
 describe('the plain roll line under narration', () => {
   it('names the character and the roll', () => {
-    expect(rollPromptLine('Test Hero', { roll: 'Wisdom (Insight) check' })).toBe('Roll: Test Hero, Wisdom (Insight) check. Roll it from your character sheet.');
+    expect(rollPromptLine('Test Hero', { roll: 'Wisdom (Insight) check' })).toBe('**Roll: Test Hero, Wisdom (Insight) check.** Roll it from your character sheet.');
   });
   it('never shows the DC, however the model wrote it', () => {
     for (const roll of ['Wisdom (Insight) check DC 12', 'Insight (DC 12)', 'Perception check, DC14', 'dc 13 Persuasion']) {

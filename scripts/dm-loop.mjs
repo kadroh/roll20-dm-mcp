@@ -279,7 +279,7 @@ async function drain() {
         else delete session.agentAwaiting[message.playerid];
         let text = reply.narration;
         if (awaiting) text += '\n\n' + rollPromptLine(character, awaiting);
-        if (reply.transition) { proposeTransition(group, reply.transition, message.playerid); text += ' ' + readinessText(group); }
+        if (reply.transition) { proposeTransition(group, reply.transition, message.playerid); text += '\n\n' + readinessText(group); }
         session.inFlight.phase = 'sending'; save();
         const result = await client.callTool({ name: 'send_narration', arguments: { text: safeNarration(text), speakAs: 'AI Dungeon Master' } });
         if (result.isError) throw new Error('Narration delivery failed; no automatic retry');

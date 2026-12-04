@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { initGroup, setParty, proposeTransition, groupVote, noteGroupAction, transitionReady, approvedTransition, approvalStillValid, discussionContext } from '../scripts/group-consent.mjs';
+import { initGroup, setParty, proposeTransition, groupVote, noteGroupAction, transitionReady, approvedTransition, approvalStillValid, discussionContext, readinessText } from '../scripts/group-consent.mjs';
 
 const checks = () => ({ pending: {} });
 function fixture() {
@@ -37,7 +37,7 @@ describe('group scene readiness', () => {
     expect(vote(group, 'outsider', 'ready 1').accepted).toBe(false);
     expect(vote(group, 'a', 'ready 99').accepted).toBe(false);
     expect(vote(group, 'a', 'Bob says ready 1')).toBeNull();
-    expect(vote(group, 'a', 'ready')).toBeNull();
+    expect(vote(group, 'a', 'ready now please')).toBeNull();
     expect(group.pending.votes).toEqual({});
   });
   it('freezes the proposed destination rather than accepting a new one mid-vote', () => {
@@ -87,5 +87,34 @@ describe('group scene readiness', () => {
     expect(discussionContext({ key: 'a', playerid: 'a', content: 'We leave' }, [
       { key: 'b', playerid: 'b', content: 'I inspect the satchel' }, { key: 'c', roll: { total: 19 } },
     ]).map(m => m.content)).toEqual(['We leave', 'I inspect the satchel']);
+  });
+});
+
+describe('voting without the proposal number', () => {
+  it('takes a bare ready, wait or cancel as a vote on the one open proposal', () => {
+    const group = fixture();
+    expect(vote(group, 'a', 'ready').accepted).toBe(true);
+    expect(vote(group, 'b', 'Ready!').accepted).toBe(true);
+    expect(transitionReady(group, checks())).toBe(true);
+    expect(vote(group, 'a', 'wait').accepted).toBe(true);
+    expect(transitionReady(group, checks())).toBe(false);
+    expect(vote(group, 'a', 'cancel').accepted).toBe(true);
+    expect(group.pending).toBeNull();
+  });
+  it('still accepts the number, and still refuses a stale one', () => {
+    const group = fixture();
+    expect(vote(group, 'a', 'ready #1').accepted).toBe(true);
+    expect(vote(group, 'a', 'ready 99').accepted).toBe(false);
+  });
+  it('does not treat a sentence as a vote', () => {
+    const group = fixture();
+    expect(vote(group, 'a', 'ready the crossbow')).toBeNull();
+    expect(vote(group, 'a', 'wait, what was that?')).toBeNull();
+  });
+  it('sets the question apart, names the plain words and no number', () => {
+    const text = readinessText(fixture());
+    expect(text.split('\n')[0]).toMatch(/^\*\*.+\*\*$/);
+    expect(text).toMatch(/\*\*ready\*\*/);
+    expect(text).not.toMatch(/ready \d/);
   });
 });

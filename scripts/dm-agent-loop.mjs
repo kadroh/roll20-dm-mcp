@@ -114,7 +114,7 @@ export function rollPromptLine(character, awaiting) {
   const roll = String(awaiting.roll).replace(/[,;(]?\s*\bDC\s*\d+\s*\)?/gi, '').replace(/\s{2,}/g, ' ').trim().slice(0, 120);
   if (!roll) return '';
   const who = String(character ?? '').trim().slice(0, 100);
-  return `Roll: ${who ? who + ', ' : ''}${roll}. Roll it from your character sheet.`;
+  return `**Roll: ${who ? who + ', ' : ''}${roll}.** Roll it from your character sheet.`;
 }
 
 // ---- Model-call allowances (agent mode) -------------------------------------------------------
