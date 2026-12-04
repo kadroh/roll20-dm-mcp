@@ -44,6 +44,22 @@ export const RULES = [
   ['crate', 'Boxes_and_Crates/Crates', /^Crate_Wood_.*_1x1\.png$/, 8],
   ['barrel', 'Decor/Storage/Barrels', /^Barrel_Wood_(Ashen|Dark|Light|Red|Walnut)_[A-D]_1x1\.png$/, 8],
   ['barricade', 'Combat/Barricades', /^Barricade_Spike_.*_2x2\.png$/, 6],
+  // Machinery by sort, chosen per machine from its landmark or the map's name (map-art-objects.mjs).
+  ['machinery-millstone', 'Farming/Grain_Milling', /^Grain_Mill_Stone_.*_Wood_.*_(2x2|2x3)\.png$/, 10],
+  ['machinery-anvil', 'Smithing_Tools/Benchtop_Tools', /^Anvil_Metal_.*_1x1\.png$/, 6],
+  ['smithy-tools', 'Smithing/Troughs', /^Trough_Metal_.*_Water_.*_A1_1x1\.png$/, 4],
+  ['smithy-tools', 'Smithing_Tools/Benchtop_Tools', /^(Grindstone|Whetstone)_Wood_[A-Za-z]+_[AB]_1x1\.png$/, 6],
+  ['machinery-bellows', 'Smithing/Bellows', /^Bellows_(Large_)?Wood_[A-Za-z]+_([AB]_)?(1x1|3x2)\.png$/, 8],
+  ['machinery-loom', 'Tailoring/Looms', /^Loom_Wood_.*_2x2\.png$/, 8],
+  ['machinery-loom', 'Tailoring/Spinning_Wheels', /^Spinning_Wheel_Wood_.*_1x2\.png$/, 3],
+  ['machinery-press', 'Farming/Wine_Making', /^Wine_Press_.*\.png$/, 6],
+  ['machinery-press', 'Workplace_Equipment/Book_Making', /^Printing_Press_Wood_[A-Za-z]+_A_3x3\.png$/, 4],
+  ['machinery-winch', 'Mining/Winches', /^Winch_(Metal_.*_B1_2x2|Rope_Wood_[A-Za-z]+_[A-Z]_4x[34])\.png$/, 6],
+  // Tools on workbenches (tables in a workshop).
+  ['tool-dressing', 'Smithing_Tools/Hammers', /^Blacksmith_Hammer_Wood_[A-Za-z]+_A\d_1x1\.png$/, 5],
+  ['tool-dressing', 'Smithing_Tools/Tongs_and_Clamps', /^(Tongs|Clamp)_.*_1x1\.png$/, 5],
+  ['tool-dressing', 'Woodworking_Tools/Chisels', /_1x1\.png$/, 4],
+  ['tool-dressing', 'Woodworking_Tools/Hammers', /_1x1\.png$/, 3],
   // Trees: green serves every biome without its own kind of tree.
   ['tree', 'Woodlands/!Wilderness/Flora/Trees', /^Tree_Green_/, 10],
   ['tree', 'Woodlands/!Wilderness/Flora/Trees', /^Tree_(Red|Yellow|Multicolor1)_/, 12, ['autumn']],

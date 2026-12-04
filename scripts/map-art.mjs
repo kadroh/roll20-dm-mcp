@@ -22,7 +22,7 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { renderMap, validateMap, gmMarkers, terrain } from './map-builder.mjs';
 import { resolveStyle, seededRandom } from './map-art-style.mjs';
-import { DRAW, DRAW_SURFACE, JOINED, ROUND, drawChair } from './map-art-objects.mjs';
+import { DRAW, DRAW_SURFACE, JOINED, ROUND, drawChair, MACHINE_VARIANTS, machineVariant } from './map-art-objects.mjs';
 
 export const TEXTURE_DIR = fileURLToPath(new URL('../assets/textures/', import.meta.url));
 // Texture key -> how many squares one tile of it covers.
@@ -68,8 +68,14 @@ export const KIND_OF = {
   A: 'altar', W: 'well', Y: 'statue', P: 'pillar', K: 'cart', E: 'tent', V: 'stall', G: 'gravestone', M: 'machinery', h: 'barricade', u: 'rug',
 };
 // chair: seats set beside tables (art facing south, backrest at the top). table-dressing and
-// shelf-dressing: things laid on tables and shelves.
-export const PROP_KINDS = [...new Set(Object.values(KIND_OF)), 'chair', 'table-dressing', 'shelf-dressing', 'decor-outdoor', 'decor-indoor'];
+// shelf-dressing: things laid on tables and shelves. machinery-<variant>: machines of one sort
+// (millstone, anvil, bellows, loom, press, winch); "machinery" art, if any, serves a variant without
+// its own. smithy-tools: troughs and grindstones set round an anvil. tool-dressing: tools laid on
+// workbenches (tables in a workshop).
+export const PROP_KINDS = [...new Set(Object.values(KIND_OF)), 'chair', 'table-dressing', 'shelf-dressing', 'decor-outdoor', 'decor-indoor',
+  ...MACHINE_VARIANTS.map(variant => `machinery-${variant}`), 'smithy-tools', 'tool-dressing'];
+// A map whose name says it is a place of work: its tables are workbenches.
+const WORKSHOP_NAME = /forge|smith|workshop|foundry|mill|carpent|weav|loom|tanner|press|factory|cooper|wright|works\b/i;
 const PROP_FILE = /\.(png|webp)$/i;
 
 // { kind: [{ href, size: [w, h], box: [left, top, width, height], biomes?, walls?, tone? }] } for the
@@ -150,16 +156,19 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
   // ---- Rooms: an enclosed area (walls and doorways all round, off the map edge) that has floor in it
   // is indoors throughout, so a "." aisle between tables is floor, not grass. Caves have no floor tiles
   // and keep their natural ground.
-  const roomFloor = new Set();
+  // Each area also notes whether it holds machinery: tables there are workbenches.
+  const roomFloor = new Set(), areaOf = new Map(), workshopAreas = new Set();
   {
     const seen = new Set();
     for (let y0 = 0; y0 < height; y0++) for (let x0 = 0; x0 < width; x0++) {
       if (seen.has(key(x0, y0)) || WALL.has(tile(x0, y0)) || tile(x0, y0) === '+') continue;
-      const region = [{ x: x0, y: y0 }];
+      const region = [{ x: x0, y: y0 }], area = key(x0, y0);
       seen.add(key(x0, y0));
       let open = false, floored = false;
       for (let i = 0; i < region.length; i++) {
         const { x, y } = region[i];
+        areaOf.set(key(x, y), area);
+        if (tile(x, y) === 'M') workshopAreas.add(area);
         if (x === 0 || y === 0 || x === width - 1 || y === height - 1) open = true;
         if (INDOOR.has(tile(x, y))) floored = true;
         for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
@@ -394,10 +403,15 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
   // The drawing's own long/short ratio, and whether it runs east-west.
   const drawn = e => { const [, , bw, bh] = e.box ?? [0, 0, 1, 1], w = bw * e.size[0], h = bh * e.size[1]; return { ratio: Math.max(w, h) / Math.min(w, h), along: w >= h }; };
   // Art laid over a piece: the art whose drawing best matches the piece's shape, repeated along a run
-  // that is longer than any one drawing.
-  const fitArt = (kind, p, fill = 0.94) => {
+  // that is longer than any one drawing. sizeWeight also favours art drawn for the piece's size (a
+  // 2x2 press over a 1x1 one blown up), for kinds whose art comes in very different sizes.
+  const fitArt = (kind, p, fill = 0.94, sizeWeight = 0) => {
     const long = Math.max(p.w, p.h), short = Math.min(p.w, p.h), ratio = long / short;
-    const score = e => { const r = drawn(e).ratio, n = Math.max(1, Math.round(ratio / r)); return Math.abs(Math.log(ratio / n / r)) + (n - 1) * 0.05; };
+    const artLong = e => { const [, , bw, bh] = e.box ?? [0, 0, 1, 1]; return Math.max(bw * e.size[0], bh * e.size[1]); };
+    const score = e => {
+      const r = drawn(e).ratio, n = Math.max(1, Math.round(ratio / r));
+      return Math.abs(Math.log(ratio / n / r)) + (n - 1) * 0.05 + sizeWeight * Math.abs(Math.log(artLong(e) / (long / n)));
+    };
     const list = forBiome(props[kind]), best = Math.min(...list.map(score));
     const entry = pickProp(kind, e => score(e) <= best + 0.12);
     const n = Math.max(1, Math.round(ratio / drawn(entry).ratio)), step = long / n, turn = drawn(entry).along === p.along ? 0 : 90;
@@ -411,7 +425,8 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
   };
   // Per-cell kinds: how many squares the drawing spans, and how the art may turn.
   const CELL_ART = { tree: [2, 2.6, 'any'], bush: [1, 1.3, 'any'], rock: [0.75, 0.95, 'any'], barrel: [0.75, 0.8, 'quarter'],
-    crate: [0.75, 0.82, 'quarter'], statue: [0.9, 0.9, 'none'], pillar: [0.92, 0.92, 'none'], gravestone: [0.7, 0.8, 'none'] };
+    crate: [0.75, 0.82, 'quarter'], statue: [0.9, 0.9, 'none'], pillar: [0.92, 0.92, 'none'], gravestone: [0.7, 0.8, 'none'],
+    'machinery-anvil': [0.85, 0.9, 'quarter'], 'smithy-tools': [0.75, 0.85, 'quarter'] };
   const cellArt = (kind, p) => {
     const [low, high, turn] = CELL_ART[kind] ?? [0.9, 0.9, 'none'], s = c * (low + propRand() * (high - low));
     const angle = turn === 'any' ? propRand() * 360 : turn === 'quarter' ? Math.floor(propRand() * 4) * 90 : 0;
@@ -494,9 +509,11 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
       ? `<rect x="${x * c + c * 0.44}" y="${y * c + c * 0.1}" width="${c * 0.12}" height="${c * 0.8}" fill="#0d0d0e"/>`
       : `<rect x="${x * c + c * 0.1}" y="${y * c + c * 0.44}" width="${c * 0.8}" height="${c * 0.12}" fill="#0d0d0e"/>`);
   }
+  // One pillar design for the whole map: a hall's columns match.
+  const pillarEntry = map.rows.some(row => row.includes('P')) && hasProp('pillar') ? pickProp('pillar') : null;
   for (const { x, y } of cellsWhere(t => t === 'P')) {
     const p = { x0: x, y0: y, w: 1, h: 1, X: x * c, Y: y * c, W: c, H: c, cx: (x + 0.5) * c, cy: (y + 0.5) * c, along: true };
-    body.push(hasProp('pillar') ? cellArt('pillar', p) : DRAW.P(p, drawCtx(indoorAt(x, y))));
+    body.push(pillarEntry ? placeArt(pillarEntry, p.cx, p.cy, c * 0.92, c * 0.92, 0, 1) : DRAW.P(p, drawCtx(indoorAt(x, y))));
   }
   for (const { x, y } of cellsWhere(t => t === 'h')) {
     if (hasProp('barricade')) {
@@ -532,17 +549,58 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
     const angle = p.along ? (headFirst ? 270 : 90) : (headFirst ? 0 : 180);
     return placeArt(entry, p.cx, p.cy, short * c, long * c, angle, 0.96);
   };
+  // A workshop is a map named for a trade, or an area with machinery in it: its tables are
+  // workbenches, with tools on them and no chairs round them.
+  const workshopAt = p => WORKSHOP_NAME.test(map.name) || workshopAreas.has(areaOf.get(key(p.x0, p.y0)));
   const tableArt = p => {
     let out = hasProp('table') ? fitArt('table', p) : DRAW.t(p, drawCtx(true));
+    if (workshopAt(p)) {
+      if (!hasProp('tool-dressing')) return out;
+      // A tool or two per square, at least one on the bench.
+      for (let i = 0; i < p.w * p.h; i++) {
+        if (i > 0 && propRand() >= 0.5) continue;
+        const x = p.x0 + (i % p.w), y = p.y0 + Math.floor(i / p.w);
+        out += placeArt(pickProp('tool-dressing'), (x + 0.3 + propRand() * 0.4) * c, (y + 0.3 + propRand() * 0.4) * c, c * 0.5, c * 0.5, propRand() * 360, 1);
+      }
+      return out;
+    }
     if (hasProp('table') && hasProp('table-dressing') && propRand() < 0.75) out += fitArt('table-dressing', p, 0.8);
     return out;
+  };
+  const addTable = p => { if (!workshopAt(p)) tables.push(p); objects.push(tableArt(p)); };
+  // Which machine a piece of machinery is: named by the nearest landmark within 3 squares that names
+  // one, else by the map's name, else a smith's anvil beside a hearth, else a mill.
+  const machineFor = p => {
+    const gap = l => Math.max(0, p.x0 - l.x, l.x - (p.x0 + p.w - 1)) + Math.max(0, p.y0 - l.y, l.y - (p.y0 + p.h - 1));
+    const near = map.landmarks.filter(l => gap(l) <= 3).sort((a, b) => gap(a) - gap(b));
+    for (const l of near) { const variant = machineVariant(l.label); if (variant) return variant; }
+    const named = machineVariant(map.name);
+    if (named) return named;
+    const area = areaOf.get(key(p.x0, p.y0));
+    return cellsWhere(t => t === 'F').some(({ x, y }) => areaOf.get(key(x, y)) === area) ? 'anvil' : 'millstone';
+  };
+  const machineryArt = (p, indoor) => {
+    const variant = machineFor(p), kind = `machinery-${variant}`;
+    // A smith's station is laid out a square at a time: the anvil, then troughs and grindstones.
+    if (variant === 'anvil' && hasProp(kind)) {
+      let out = '';
+      for (let i = 0; i < p.w * p.h; i++) {
+        const cell = piece(p.x0 + (i % p.w), p.y0 + Math.floor(i / p.w)), other = i > 0 && hasProp('smithy-tools');
+        out += cellArt(other ? 'smithy-tools' : kind, cell);
+      }
+      return out;
+    }
+    if (hasProp(kind)) return fitArt(kind, p, 0.94, 0.5);
+    if (hasProp('machinery')) return fitArt('machinery', p, 0.94, 0.5);
+    return DRAW.M(p, { ...drawCtx(indoor), variant });
   };
   const objectLetters = Object.keys(terrain).filter(t => terrain[t].group === 'object');
   for (const letter of objectLetters) {
     if (letter === 'O') continue;
     for (const p of piecesOf(letter)) {
       const kind = KIND_OF[letter], indoor = indoorAt(p.x0, p.y0);
-      if (letter === 't') { tables.push(p); objects.push(tableArt(p)); continue; }
+      if (letter === 't') { addTable(p); continue; }
+      if (letter === 'M') { objects.push(machineryArt(p, indoor)); continue; }
       if (letter === 'B' && hasProp('bed')) { objects.push(bedArt(p)); continue; }
       // Campfire art for an open fire; a hearth against a wall is drawn as a fireplace.
       if (letter === 'F' && againstWall(p)) { objects.push(DRAW.F(p, drawCtx(indoor))); continue; }
@@ -568,9 +626,7 @@ export async function renderMapArt(map, { textures, props = null, gm = false, ce
     const xs = group.map(p => p.x), ys = group.map(p => p.y);
     const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
     if (indoor && group.length > 1 && group.length === (x1 - x0 + 1) * (y1 - y0 + 1)) {
-      const p = piece(x0, y0, x1 - x0 + 1, y1 - y0 + 1);
-      tables.push(p);
-      objects.push(tableArt(p));
+      addTable(piece(x0, y0, x1 - x0 + 1, y1 - y0 + 1));
       continue;
     }
     for (const { x, y } of group) {

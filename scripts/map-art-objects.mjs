@@ -238,30 +238,119 @@ export const DRAW = {
       + rect(p.cx - c * 0.24, p.cy - c * 0.36, c * 0.48, c * 0.24, `rx="${f1(c * 0.08)}" fill="${ctx.tex('stone')}" stroke="#2a2a2a" stroke-width="2.5"`)
       + line(p.cx - c * 0.1, p.cy - c * 0.24, p.cx + c * 0.1, p.cy - c * 0.24, 'stroke="#2a2a2a" stroke-width="2" opacity="0.6"');
   },
-  // Machinery: a wooden frame holding a millstone (grooved, round), with a toothed gear on the frame.
-  M(p, ctx) {
-    const { c } = ctx, i = c * 0.08, X = p.X + i, Y = p.Y + i, w = p.W - 2 * i, h = p.H - 2 * i;
-    let out = tinted(X, Y, w, h, ctx.tex(p.along ? 'boards' : 'boardsV'), '#3a2614', 0.35, 3) + rect(X, Y, w, h, `rx="3" fill="none" ${OUTLINE}`);
-    // Cross-beams of the frame.
-    out += line(X, Y, X + w, Y + h, 'stroke="#2a1d12" stroke-width="5" opacity="0.7"') + line(X + w, Y, X, Y + h, 'stroke="#2a1d12" stroke-width="5" opacity="0.7"');
-    // The millstone, centred on the piece's short side (or the whole piece when square).
-    const r = Math.min(w, h) * 0.4, sx = p.along ? X + Math.min(w, h) / 2 + i : p.cx, sy = p.along ? p.cy : Y + Math.min(w, h) / 2 + i;
-    out += circle(sx, sy, r, `fill="${ctx.tex('stone')}" ${OUTLINE}`) + circle(sx, sy, r, `fill="${ctx.grad(['#ffffff', '#888888', '#000000'])}" opacity="0.2"`);
-    for (let k = 0; k < 8; k++) {
-      const a = (k / 8) * Math.PI * 2;
-      out += line(sx + Math.cos(a) * r * 0.25, sy + Math.sin(a) * r * 0.25, sx + Math.cos(a + 0.35) * r * 0.92, sy + Math.sin(a + 0.35) * r * 0.92, 'stroke="#2a2a2a" stroke-width="2" opacity="0.55"');
-    }
-    out += circle(sx, sy, r * 0.18, 'fill="#3a2614" stroke="#1c140c" stroke-width="2"');
-    // A gear on the far end of the frame.
-    const gr = Math.min(w, h) * 0.2, gx = p.along ? X + w - gr * 1.4 : p.cx + Math.min(w, h) * 0.22, gy = p.along ? p.cy + Math.min(w, h) * 0.22 : Y + h - gr * 1.4;
-    const teeth = Array.from({ length: 20 }, (_, k) => {
-      const a = (k / 20) * Math.PI * 2, d = k % 2 ? gr : gr * 1.25;
-      return `${f1(gx + Math.cos(a) * d)},${f1(gy + Math.sin(a) * d)}`;
-    }).join(' ');
-    return out + `<polygon points="${teeth}" fill="#6a5a48" stroke="#1c140c" stroke-width="2" stroke-linejoin="round"/>` + circle(gx, gy, gr * 0.35, 'fill="#2a2420"');
-  },
+  // Machinery: drawn as the variant the map asks for (ctx.variant; see MACHINE_WORDS), a mill by default.
+  M(p, ctx) { return (MACHINES[ctx.variant] ?? MACHINES.millstone)(p, ctx); },
   // A generic obstacle: furniture indoors, a boulder outdoors.
   O(p, ctx) { return ctx.indoor ? DRAW.x(p, ctx) : DRAW.R(p, ctx); },
+};
+
+// A toothed gear.
+function gear(gx, gy, gr, n = 10) {
+  const teeth = Array.from({ length: n * 2 }, (_, k) => {
+    const a = (k / (n * 2)) * Math.PI * 2, d = k % 2 ? gr : gr * 1.25;
+    return `${f1(gx + Math.cos(a) * d)},${f1(gy + Math.sin(a) * d)}`;
+  }).join(' ');
+  return `<polygon points="${teeth}" fill="#6a5a48" stroke="#1c140c" stroke-width="2" stroke-linejoin="round"/>` + circle(gx, gy, gr * 0.35, 'fill="#2a2420"');
+}
+// Draw in a box whose long side runs east-west (X, Y, length L, width S), turned to fit the piece.
+function oriented(p, ctx, draw) {
+  const i = ctx.c * 0.08, L = Math.max(p.W, p.H) - 2 * i, S = Math.min(p.W, p.H) - 2 * i;
+  const out = draw(p.cx - L / 2, p.cy - S / 2, L, S);
+  return p.W >= p.H ? out : `<g transform="rotate(90 ${f1(p.cx)} ${f1(p.cy)})">${out}</g>`;
+}
+const IRON = '#3b3d40', BEAM = 'stroke="#2a1d12" stroke-width="5" opacity="0.7"';
+const woodBox = (X, Y, w, h, ctx, opacity = 0.35) => tinted(X, Y, w, h, ctx.tex('boards'), '#3a2614', opacity, 3) + rect(X, Y, w, h, `rx="3" fill="none" ${OUTLINE}`);
+
+// Which machine a name or label means, first match winning ("Bellows works" is bellows, not a forge).
+export const MACHINE_WORDS = [
+  ['bellows', /bellow/i],
+  ['anvil', /anvil|hammer|smith|forge|foundry|armou?r/i],
+  ['loom', /loom|weav|textile|spinn/i],
+  ['press', /press|wine|olive|cider|printing/i],
+  ['winch', /winch|crane|gear|pulley|hoist|windlass|capstan|clockwork/i],
+  ['millstone', /mill|grind|grain|flour|quern/i],
+];
+export const MACHINE_VARIANTS = MACHINE_WORDS.map(([variant]) => variant);
+export const machineVariant = text => MACHINE_WORDS.find(([, words]) => words.test(text ?? ''))?.[0] ?? null;
+
+export const MACHINES = {
+  // A wooden frame holding a grooved millstone, with a gear on the frame.
+  millstone(p, ctx) {
+    return oriented(p, ctx, (X, Y, L, S) => {
+      let out = woodBox(X, Y, L, S, ctx) + line(X, Y, X + L, Y + S, BEAM) + line(X + L, Y, X, Y + S, BEAM);
+      const r = S * 0.4, sx = X + S / 2, sy = Y + S / 2;
+      out += circle(sx, sy, r, `fill="${ctx.tex('stone')}" ${OUTLINE}`) + circle(sx, sy, r, `fill="${ctx.grad(['#ffffff', '#888888', '#000000'])}" opacity="0.2"`);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2;
+        out += line(sx + Math.cos(a) * r * 0.25, sy + Math.sin(a) * r * 0.25, sx + Math.cos(a + 0.35) * r * 0.92, sy + Math.sin(a + 0.35) * r * 0.92, 'stroke="#2a2a2a" stroke-width="2" opacity="0.55"');
+      }
+      out += circle(sx, sy, r * 0.18, 'fill="#3a2614" stroke="#1c140c" stroke-width="2"');
+      return out + gear(X + L - S * 0.28, Y + S * 0.72, S * 0.2);
+    });
+  },
+  // A smith's station: an anvil on a stump, a quench trough and a hammer.
+  anvil(p, ctx) {
+    return oriented(p, ctx, (X, Y, L, S) => {
+      const ax = X + L * 0.32, ay = Y + S / 2, r = Math.min(S * 0.34, L * 0.25);
+      let out = circle(ax, ay, r, `fill="${ctx.tex('boards')}" ${OUTLINE}`) + circle(ax, ay, r * 0.7, 'fill="none" stroke="#2a1d12" stroke-width="1.5" opacity="0.6"');
+      const bw = r * 1.3, bh = r * 0.62;
+      out += `<polygon points="${f1(ax - bw / 2)},${f1(ay - bh / 2)} ${f1(ax + bw / 2)},${f1(ay - bh / 2)} ${f1(ax + bw / 2)},${f1(ay + bh / 2)} ${f1(ax - bw / 2)},${f1(ay + bh / 2)} ${f1(ax - bw / 2 - r * 0.7)},${f1(ay + bh * 0.1)}" fill="${IRON}" stroke="#121314" stroke-width="2.5" stroke-linejoin="round"/>`
+        + rect(ax - bw / 2 + 3, ay - bh / 2 + 3, bw - 6, bh * 0.3, 'fill="#8a8e93" opacity="0.6"');
+      const tx = X + L * 0.6, tw = L * 0.34, th = S * 0.62, ty = Y + (S - th) / 2;
+      out += rect(tx, ty, tw, th, `rx="3" fill="${IRON}" stroke="#121314" stroke-width="2.5"`) + rect(tx + 4, ty + 4, tw - 8, th - 8, 'rx="2" fill="#35596b"') + rect(tx + 4, ty + 4, tw - 8, (th - 8) * 0.3, 'fill="#ffffff" opacity="0.15"');
+      return out + line(ax + r * 0.2, ay + r * 0.9, ax + r * 1.1, ay + r * 0.4, 'stroke="#6b4a2a" stroke-width="4" stroke-linecap="round"')
+        + rect(ax + r * 0.95, ay + r * 0.2, r * 0.35, r * 0.3, `fill="${IRON}" stroke="#121314" stroke-width="1.5" transform="rotate(-30 ${f1(ax + r * 1.1)} ${f1(ay + r * 0.35)})"`);
+    });
+  },
+  // Big leather bellows: a pleated wedge between boards, a nozzle at the narrow end, handles at the wide end.
+  bellows(p, ctx) {
+    return oriented(p, ctx, (X, Y, L, S) => {
+      const x0 = X + L * 0.16, x1 = X + L * 0.8, cy = Y + S / 2;
+      let out = line(X + L * 0.02, cy - S * 0.22, x0, cy - S * 0.22, 'stroke="#6b4a2a" stroke-width="5" stroke-linecap="round"') + line(X + L * 0.02, cy + S * 0.22, x0, cy + S * 0.22, 'stroke="#6b4a2a" stroke-width="5" stroke-linecap="round"');
+      const wedge = `${f1(x0)},${f1(Y + S * 0.08)} ${f1(x1)},${f1(cy - S * 0.13)} ${f1(x1)},${f1(cy + S * 0.13)} ${f1(x0)},${f1(Y + S * 0.92)}`;
+      out += `<polygon points="${wedge}" fill="#6b4a2e" stroke="#1c140c" stroke-width="3" stroke-linejoin="round"/>`;
+      for (let k = 1; k < 6; k++) {
+        const x = x0 + (x1 - x0) * k / 6, half = S * (0.42 - 0.29 * k / 6);
+        out += line(x, cy - half, x, cy + half, 'stroke="#2e1d10" stroke-width="2" opacity="0.7"');
+      }
+      out += `<polygon points="${wedge}" fill="${ctx.tex('boards')}" opacity="0.45"/>`;
+      return out + rect(x1, cy - S * 0.07, X + L - x1, S * 0.14, `fill="#7a7d80" stroke="#121314" stroke-width="2"`);
+    });
+  },
+  // A loom: end beams, warp threads along its length, the woven cloth (in the adventure's colours) and a shuttle.
+  loom(p, ctx) {
+    return oriented(p, ctx, (X, Y, L, S) => {
+      const [cloth, trim] = ctx.style.accent, b = L * 0.1;
+      let out = rect(X, Y + S * 0.06, L, S * 0.08, `fill="${ctx.tex('boards')}" ${OUTLINE}`) + rect(X, Y + S * 0.86, L, S * 0.08, `fill="${ctx.tex('boards')}" ${OUTLINE}`);
+      for (let y = Y + S * 0.18; y <= Y + S * 0.82; y += 4) out += line(X + b, y, X + L - b, y, 'stroke="#ddd3bb" stroke-width="1" opacity="0.85"');
+      out += rect(X + b, Y + S * 0.16, L * 0.38, S * 0.68, `fill="${cloth}"`);
+      for (let k = 1; k < 4; k++) out += line(X + b + L * 0.38 * k / 4, Y + S * 0.16, X + b + L * 0.38 * k / 4, Y + S * 0.84, `stroke="${trim}" stroke-width="3" opacity="0.8"`);
+      out += `<ellipse cx="${f1(X + b + L * 0.46)}" cy="${f1(Y + S * 0.5)}" rx="${f1(L * 0.03)}" ry="${f1(S * 0.14)}" fill="#a07a4a" stroke="#1c140c" stroke-width="2"/>`;
+      return out + rect(X, Y, b, S, `rx="2" fill="${ctx.tex('boardsV')}" ${OUTLINE}`) + rect(X + L - b, Y, b, S, `rx="2" fill="${ctx.tex('boardsV')}" ${OUTLINE}`);
+    });
+  },
+  // A screw press: four posts and beams over a round tub, the screw and its bar in the middle.
+  press(p, ctx) {
+    return oriented(p, ctx, (X, Y, L, S) => {
+      const cx = X + L / 2, cy = Y + S / 2, r = S * 0.36, post = S * 0.16;
+      let out = circle(cx, cy, r, `fill="${ctx.tex('boards')}" ${OUTLINE}`) + circle(cx, cy, r * 0.78, 'fill="#4a2a3a" opacity="0.55"');
+      out += line(cx - r * 1.25, Y + post / 2, cx + r * 1.25, Y + post / 2, 'stroke="#4a3220" stroke-width="7"') + line(cx - r * 1.25, Y + S - post / 2, cx + r * 1.25, Y + S - post / 2, 'stroke="#4a3220" stroke-width="7"');
+      out += line(cx, Y + post / 2, cx, Y + S - post / 2, 'stroke="#4a3220" stroke-width="9"');
+      for (const [px, py] of [[cx - r * 1.25, Y], [cx + r * 1.25 - post, Y], [cx - r * 1.25, Y + S - post], [cx + r * 1.25 - post, Y + S - post]]) out += rect(px, py, post, post, `fill="${ctx.tex('boards')}" stroke="#1c140c" stroke-width="2"`);
+      return out + line(cx - r * 0.75, cy - r * 0.45, cx + r * 0.75, cy + r * 0.45, `stroke="${IRON}" stroke-width="4" stroke-linecap="round"`) + circle(cx, cy, S * 0.1, `fill="#7a7d80" stroke="#121314" stroke-width="2"`);
+    });
+  },
+  // A winch: a rope drum between posts, driven by a gear train with a crank.
+  winch(p, ctx) {
+    return oriented(p, ctx, (X, Y, L, S) => {
+      const dx = X + L * 0.3, dw = L * 0.6, dy = Y + S * 0.28, dh = S * 0.44;
+      let out = rect(dx - 6, Y + S * 0.12, 8, S * 0.76, `fill="${ctx.tex('boards')}" stroke="#1c140c" stroke-width="2"`) + rect(dx + dw - 2, Y + S * 0.12, 8, S * 0.76, `fill="${ctx.tex('boards')}" stroke="#1c140c" stroke-width="2"`);
+      out += rect(dx, dy, dw, dh, `rx="${f1(dh * 0.3)}" fill="${ctx.tex('boardsV')}" ${OUTLINE}`);
+      for (let x = dx + 5; x < dx + dw - 4; x += 6) out += line(x, dy + 2, x + 4, dy + dh - 2, 'stroke="#b49a6a" stroke-width="3"');
+      out += gear(X + L * 0.15, Y + S * 0.5, S * 0.22, 12) + gear(X + L * 0.15, Y + S * 0.16, S * 0.1, 7);
+      return out + line(X + L * 0.15, Y + S * 0.5, X + L * 0.04, Y + S * 0.88, 'stroke="#7a7d80" stroke-width="4" stroke-linecap="round"');
+    });
+  },
 };
 
 // Built surfaces drawn per piece (not obstacles).

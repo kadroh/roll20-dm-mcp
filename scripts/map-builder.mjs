@@ -55,7 +55,7 @@ export const terrain = {
   'E': { name: 'tent', group: 'object', color: '#b9a57c', walkable: false, blocksShot: true, hint: 'tent' },
   'V': { name: 'stall', group: 'object', color: '#a5462f', walkable: false, cover: 2, hint: 'market stall' },
   'G': { name: 'gravestone', group: 'object', color: '#8b8d8f', walkable: false, cover: 2, hint: 'gravestone' },
-  'M': { name: 'machinery', group: 'object', color: '#5c5650', walkable: false, blocksShot: true, hint: 'machinery: millstones, gears, a press or loom' },
+  'M': { name: 'machinery', group: 'object', color: '#5c5650', walkable: false, blocksShot: true, hint: 'machinery: a mill, anvil, bellows, loom, press or winch; a landmark beside it naming the machine picks which (else the map name)' },
 };
 export const TILES = Object.keys(terrain).join('');
 // What each tile used in these rows means at the table, e.g. { b: 'bush: difficult, half cover' }.
