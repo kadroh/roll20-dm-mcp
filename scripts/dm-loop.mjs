@@ -33,7 +33,7 @@ import { runMapTransition, automaticMapProtocol } from './scene-transition-clien
 import { runAgentTurn } from './dm-agent.mjs';
 import { COMBAT_FILE } from './agent-combat.mjs';
 import { loadAdventure, adventureSection } from './adventure.mjs';
-import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW,
+import { openingDue, openingTurn, agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW,
   allowAgentCall, openReaction, recordReactionAnswer, reactionDue, reactionPrompt, reactionResumeTurn, reactionSeconds, MAX_REACTION_WINDOWS } from './dm-agent-loop.mjs';
 const AGENT = agentMode();
 let npcTurnsInARow = 0;
@@ -45,7 +45,9 @@ const writeCombatState = state => { writeFileSync(COMBAT_FILE + '.tmp', JSON.str
 const reactionWaiting = () => AGENT && Boolean(session.agentReaction) && !reactionDue(session.agentReaction);
 const agentReactionReady = () => AGENT && reactionDue(session.agentReaction);
 const agentNpcDue = () => AGENT && !session.agentReaction && Boolean(npcToPlay(readCombatState()));
-const hasWork = () => agentReactionReady() || (!reactionWaiting() && (queue.length || transitionReady(group, memory.checks) || agentNpcDue()));
+// A new story's opening (agent mode): the DM speaks first once the party is confirmed.
+const agentOpeningDue = () => AGENT && openingDue(memory, group);
+const hasWork = () => agentOpeningDue() || agentReactionReady() || (!reactionWaiting() && (queue.length || transitionReady(group, memory.checks) || agentNpcDue()));
 // An allowance ran out: wait a few seconds and try again, rather than pausing the table.
 const waitForAllowance = () => { collectUntil = Date.now() + 5000; console.log('Model-call allowance reached; continuing in a few seconds.'); };
 
@@ -160,6 +162,24 @@ async function drain() {
       if(!setup.ready){pause(setup.summary);break;}
       characterBindings=setup.players.map(p=>({campaignId,playerId:p.playerId,characterId:p.characterId,tokenId:p.tokenId}));
       if(paused||stopped)break;
+      if (agentOpeningDue()) {
+        if (!allowAgentCall(agentBudget, { kind: 'npc' })) { waitForAllowance(); break; }
+        const currentGeneration = generation;
+        const turn = openingTurn(setup.players, { combat: readCombatState() });
+        console.log('Agent DM opening the adventure...');
+        session.inFlight = { message: { key: `opening-${Date.now()}`, playerid: 'operator', who: 'Opening', content: turn.operator }, phase: 'agent-acting' }; save();
+        const reply = await runAgentTurn(turn, { onChild: value => { child = value; } });
+        if (paused || stopped || currentGeneration !== generation) break;
+        for (const line of reply.gmLog) console.log('  GM:', line);
+        session.inFlight.phase = 'sending'; save();
+        const sent = await client.callTool({ name: 'send_narration', arguments: { text: safeNarration(reply.narration), speakAs: 'AI Dungeon Master' } });
+        if (sent.isError) throw new Error('Narration delivery failed; no automatic retry');
+        memory.opened = true;
+        memory.history.push({ role: 'dm', content: reply.narration });
+        session.inFlight = null; save();
+        console.log('Opening sent to Roll20.');
+        continue;
+      }
       if (agentReactionReady() || agentNpcDue()) {
         const resumed = agentReactionReady() ? session.agentReaction : null;
         const npc = resumed ? resumed.npc : npcToPlay(readCombatState());

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting } from '../scripts/dm-agent-loop.mjs';
+import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, openingDue, openingTurn } from '../scripts/dm-agent-loop.mjs';
 
 const card = (inner: string, extra: Record<string, unknown> = {}) => ({ type: 'advancedroll', playerid: 'p1',
   content: `<rolltemplate class="dnd-2024--roll"><div class="meta__character-name">Test Hero</div>${inner}</rolltemplate>`, ...extra });
@@ -63,9 +63,9 @@ describe('play loop wiring', () => {
     expect(loop).toContain('if(!AGENT&&incoming&&!incoming.roll&&(session.combatEntry||declaredTarget(incoming.content))){');
   });
   it('marks an agent turn as acting before the agent runs, so an interruption is never replayed', () => {
-    // Every agent run (player turns and NPC turns) is preceded by its own 'agent-acting' mark.
+    // Every agent run (the opening, NPC turns and player turns) is preceded by its own 'agent-acting' mark.
     const runs = [...loop.matchAll(/await runAgentTurn\(/g)].map(m => m.index!);
-    expect(runs.length).toBe(2);
+    expect(runs.length).toBe(3);
     let previous = 0;
     for (const run of runs) {
       expect(loop.lastIndexOf("'agent-acting'", run)).toBeGreaterThan(previous);
@@ -168,5 +168,23 @@ describe('reaction windows', () => {
     expect(loop).toContain('while (!paused && hasWork() && !stopped)');
     expect(loop).toContain('if (!paused && !stopped && hasWork()) kickDrain();');
     expect(loop).toMatch(/const agentNpcDue = \(\) => AGENT && !session\.agentReaction/);
+  });
+});
+
+describe('opening a new adventure', () => {
+  const group = { confirmed: true, members: [{ id: 'p1', name: 'PFL' }] };
+  it('is due only for a confirmed party, an empty story and no earlier opening', () => {
+    expect(openingDue({ history: [] }, group)).toBe(true);
+    expect(openingDue({ history: [], opened: true }, group)).toBe(false);
+    expect(openingDue({ history: [{ role: 'player' }] }, group)).toBe(false);
+    expect(openingDue({ history: [] }, { ...group, confirmed: false })).toBe(false);
+    expect(openingDue({ history: [] }, { confirmed: true, members: [] })).toBe(false);
+  });
+  it('names the characters and keeps the opening hands-off', () => {
+    const turn = openingTurn([{ name: 'PFL', characterName: 'Test Hero' }, { name: 'Ley' }]);
+    expect(turn.operator).toMatch(/The party: Test Hero, Ley\./);
+    expect(turn.operator).toMatch(/setup questions/);
+    expect(turn.operator).toMatch(/Do not roll, move tokens, reveal anyone or start a fight/);
+    expect(turn.recentPublicHistory).toEqual([]);
   });
 });

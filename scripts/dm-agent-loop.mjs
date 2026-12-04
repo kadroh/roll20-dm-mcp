@@ -16,6 +16,26 @@ export function npcTurnFor(npc, { combat, history = [], campaignMemory = [] } = 
     combat, recentPublicHistory: history.slice(-12), campaignMemory };
 }
 
+// A brand-new story (no history, never opened) with a confirmed party: the DM speaks first, instead
+// of waiting in silence for a player to guess what to say.
+export function openingDue(memory, group) {
+  return !memory?.opened && (memory?.history?.length ?? 0) === 0 && Boolean(group?.confirmed) && (group?.members?.length ?? 0) > 0;
+}
+
+// The operator turn that opens a new adventure. players: the readiness gate's players
+// ({ name: the player's name, characterName }).
+export function openingTurn(players, { combat } = {}) {
+  const party = players.map(p => p.characterName ?? p.name ?? 'a player').join(', ');
+  return {
+    operator: `A new adventure begins now and nobody has spoken yet. The party: ${party}. Open the session: welcome them by `
+      + 'their characters\' names; ask one or two quick setup questions (for example how their characters know each other, what '
+      + 'brought them here, or what they want from tonight); then set the opening scene of the adventure brief (or, with no '
+      + 'brief, a scene of your own) and end by asking what they do. Read the board first so the scene matches the map. '
+      + 'Do not roll, move tokens, reveal anyone or start a fight in this opening. Keep it under 200 words.',
+    combat, recentPublicHistory: [], campaignMemory: [],
+  };
+}
+
 // After an NPC turn: why the loop must stop for a person, or null to carry on.
 export function npcTurnProblem(npc, after) {
   if (after.phase === 'uncertain') return 'A turn change was uncertain. Check the turn order before resuming.';

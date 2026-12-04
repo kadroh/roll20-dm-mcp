@@ -161,3 +161,8 @@ or a fight is in progress.
 `adventures/the-cold-forge.md` is a one-hour test adventure that touches every DM feature once: talk,
 a check, group-agreed travel to a newly drawn forge map, a hidden archer, a short fight with movement
 and an opportunity attack, a parley, sheet resources, and short and long rests.
+
+**The opening.** In agent mode a new story no longer waits in silence for a player to speak. Once the
+party is confirmed and the loop resumes, the DM opens: it welcomes the characters, asks one or two
+setup questions and sets the opening scene (from the brief, if there is one), without rolling,
+moving or revealing anything. `memory.opened` records that it happened, so it runs once per story.
