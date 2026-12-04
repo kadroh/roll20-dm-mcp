@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, openingStep, startOpening, openingTurn, OPENING_TRANSITION } from '../scripts/dm-agent-loop.mjs';
+import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, openingStep, startOpening, openingDestination, openingTurn, OPENING_TRANSITION } from '../scripts/dm-agent-loop.mjs';
 import { approvedTransition } from '../scripts/group-consent.mjs';
 
 const card = (inner: string, extra: Record<string, unknown> = {}) => ({ type: 'advancedroll', playerid: 'p1',
@@ -189,7 +189,7 @@ describe('opening a new adventure', () => {
   it('welcomes the party once that scene change has finished, and only once', () => {
     const group = party();
     const memory: any = { history: [{ role: 'dm', content: 'You arrive at Alder Mill.' }], openingScene: '1' };
-    const session = { lastGroupTransition: { id: '1', destination: OPENING_TRANSITION.destination } };
+    const session = { lastGroupTransition: { id: '1', kind: 'scene_change', destination: 'Alder Mill' } };
     expect(openingStep(memory, group, session)).toBe('welcome');
     memory.opened = true;
     expect(openingStep(memory, group, session)).toBeNull();
@@ -200,6 +200,15 @@ describe('opening a new adventure', () => {
     expect(openingStep({ history: [] }, { ...party(), confirmed: false }, {})).toBeNull();
     expect(openingStep({ history: [] }, { ...party(), members: [] }, {})).toBeNull();
     expect(openingStep({ history: [], opened: true }, party(), {})).toBeNull();
+  });
+
+  it('names the opening scene after the place in the brief', () => {
+    expect(openingDestination('# X\n\n## Opening scene: Alder Mill, in the hamlet of Millbrook\n\ntext')).toBe('Alder Mill, in the hamlet of Millbrook');
+    expect(openingDestination(null)).toBe(OPENING_TRANSITION.destination);
+    expect(openingDestination(readFileSync('adventures/the-cold-forge.md', 'utf8'))).toBe('Alder Mill, in the hamlet of Millbrook');
+    const group = party();
+    startOpening(group, 'Alder Mill');
+    expect(group.pending.destination).toBe('Alder Mill');
   });
 
   it('names only the party and keeps the welcome hands-off', () => {

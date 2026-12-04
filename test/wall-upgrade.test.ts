@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { upgradeWalls, planWallUpgrade } from '../scripts/wall-upgrade.mjs';
 import { compileWalls, wallsFor } from '../scripts/map-visibility.mjs';
-import { publishMap, TEST_CAMPAIGN } from '../scripts/map-publisher.mjs';
+import { publishMap, TEST_CAMPAIGN, compiledWallStyle } from '../scripts/map-publisher.mjs';
 import { Roll20Emulator } from './roll20-emulator.js';
 
 const map = () => ({ version: 1, name: 'Mill', feetPerCell: 5, rows: ['.......', '.#####.', '.#fff#.', '.##+##.', '.......'],
@@ -124,5 +124,38 @@ describe('an upgraded publication re-run through the publisher', () => {
     adapter.verifyVisibility.mockClear();
     await expect(publishMap({ map: m, image, journal, save: async () => {}, adapter, importedWalls: undefined })).resolves.toBeDefined();
     expect(adapter.verifyVisibility.mock.calls[0][1]).toEqual(compileWalls(m));
+  });
+});
+
+// Live, the first new-adventure opening (2026-12-04): a scene bundle arrives with its walls compiled
+// (visibility-plan.json, centerline), the publisher recorded no wallStyle for them, and the page switch
+// re-derived outline walls, counted a different number and refused the page.
+describe('a scene bundle published with compiled walls', () => {
+  const publishWith = async (importedWalls: any[]) => {
+    const pages: any[] = []; const journal: any = {};
+    const emu = new Roll20Emulator(); emu.load();
+    const adapter: any = {
+      campaignId: async () => TEST_CAMPAIGN, checkVisibilitySupport: async () => {}, configureFog: async () => {},
+      createWalls: async (pageId: string, walls: any[]) => emu.relay({ action: 'createWalls', pageId, walls }),
+      verifyVisibility: async () => {}, uploadMarker: async () => 'https://files.d20.io/images/4/m/original.png', verifyMarker: async () => {},
+      listPages: async () => pages, checkUpload: async () => {}, upload: async () => 'https://files.d20.io/images/1/a/original.png',
+      createPage: async (page: any) => { const id = emu.createPage(page.name); pages.push({ id, name: page.name }); return id; },
+      configure: async () => {}, place: async () => ({ id: 'g1' }), verify: async () => {},
+    };
+    await publishMap({ map: map(), image: Buffer.from('art'), journal, save: async () => {}, adapter, importedWalls });
+    return journal;
+  };
+
+  it('records the style the walls were compiled in, so the page switch re-derives the same walls', async () => {
+    const m = map();
+    const journal = await publishWith(compileWalls(m));
+    expect(journal.wallStyle).toBe('centerline');
+    expect(wallsFor(m, journal)).toEqual(compileWalls(m));
+    expect(compiledWallStyle(m, compileWalls(m, 'outline'))).toBe('outline');
+  });
+
+  it('records no style for walls that match none (an imported adventure map)', async () => {
+    const journal = await publishWith([{ x1: 0, y1: 0, x2: 70, y2: 0 }]);
+    expect(journal.wallStyle).toBeUndefined();
   });
 });

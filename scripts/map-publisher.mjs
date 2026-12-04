@@ -1,10 +1,19 @@
 import { createHash } from 'node:crypto';
 import { placementPlan } from './map-builder.mjs';
 import { profileStatBlock } from './npc-stats.mjs';
-import { compileWalls, fogSettings, WALL_STYLE, publicationWallStyle } from './map-visibility.mjs';
+import { compileWalls, fogSettings, WALL_STYLE, WALL_STYLES, publicationWallStyle } from './map-visibility.mjs';
 import { validateImportedWalls } from './adventure-map-import.mjs';
 
 export const TEST_CAMPAIGN = '22248465';
+
+// Which wall style pre-compiled walls were drawn in, or null for walls that match none (an imported
+// adventure map). A scene bundle's walls come compiled (visibility-plan.json), and the page switch and
+// NPC movement re-derive the walls from publication.wallStyle: without it they assume the legacy
+// outline, count different walls and refuse the page (seen live on the first new-adventure opening).
+export function compiledWallStyle(map, walls) {
+  const key = JSON.stringify(walls);
+  return WALL_STYLES.find(style => { try { return JSON.stringify(compileWalls(map, style)) === key; } catch { return false; } }) ?? null;
+}
 
 // Injected adapter keeps the publish sequence testable without a live campaign.
 // Every write is journalled BEFORE sending. An uncertain write requires inspection.
@@ -30,6 +39,7 @@ export async function publishMap({ map, image, journal, save, adapter, importedW
   if (!journal.imageUrl) await adapter.checkUpload();
   journal.fingerprint = fingerprint; journal.campaignId = TEST_CAMPAIGN;
   if (importedWalls === undefined) journal.wallStyle = wallStyle;
+  else { const style = compiledWallStyle(map, walls); if (style) journal.wallStyle = style; }
   journal.pageName = pageName;
   journal.verified = false;
   await save(journal);

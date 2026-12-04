@@ -25,17 +25,24 @@ export function npcTurnFor(npc, { combat, history = [], campaignMemory = [] } = 
 export const OPENING_TRANSITION = Object.freeze({ kind: 'scene_change',
   destination: 'The opening scene of the new adventure', reason: 'A new adventure begins.' });
 
+// The opening scene's place, from the brief's "## Opening scene: <place>" heading. It becomes the
+// scene change's destination, and so the new map's (and page's) name.
+export function openingDestination(brief) {
+  const place = String(brief ?? '').match(/^##\s*Opening scene:\s*(.+?)\s*$/mi)?.[1];
+  return place ? place.slice(0, 100) : OPENING_TRANSITION.destination;
+}
+
 export function openingStep(memory, group, session) {
   if (memory?.opened || !group?.confirmed || !(group?.members?.length > 0)) return null;
   if (!memory.openingScene) return (memory.history?.length ?? 0) === 0 && !group.pending ? 'map' : null;
   const done = session?.lastGroupTransition;
-  return done?.id === memory.openingScene && done?.destination === OPENING_TRANSITION.destination ? 'welcome' : null;
+  return done?.id === memory.openingScene && done?.kind === OPENING_TRANSITION.kind ? 'welcome' : null;
 }
 
 // Starts the opening scene change, already agreed: confirming the party for a new adventure is the
 // group's agreement to begin it. Returns the transition id to remember as memory.openingScene.
-export function startOpening(group) {
-  const pending = { id: String(group.nextId++), ...OPENING_TRANSITION, requester: group.members[0].id, votes: {}, revision: 1 };
+export function startOpening(group, destination = OPENING_TRANSITION.destination) {
+  const pending = { id: String(group.nextId++), ...OPENING_TRANSITION, destination, requester: group.members[0].id, votes: {}, revision: 1 };
   for (const member of group.members) pending.votes[member.id] = 'ready';
   group.pending = pending;
   return pending.id;

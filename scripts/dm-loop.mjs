@@ -33,7 +33,7 @@ import { runMapTransition, automaticMapProtocol } from './scene-transition-clien
 import { runAgentTurn } from './dm-agent.mjs';
 import { COMBAT_FILE } from './agent-combat.mjs';
 import { loadAdventure, adventureSection } from './adventure.mjs';
-import { openingStep, startOpening, openingTurn, agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW,
+import { openingStep, startOpening, openingDestination, openingTurn, agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, readCombatState, npcToPlay, npcTurnFor, npcTurnProblem, MAX_NPC_TURNS_IN_A_ROW,
   allowAgentCall, openReaction, recordReactionAnswer, reactionDue, reactionPrompt, reactionResumeTurn, reactionSeconds, MAX_REACTION_WINDOWS } from './dm-agent-loop.mjs';
 const AGENT = agentMode();
 let npcTurnsInARow = 0;
@@ -164,7 +164,7 @@ async function drain() {
       characterBindings=setup.players.map(p=>({campaignId,playerId:p.playerId,characterId:p.characterId,tokenId:p.tokenId}));
       if(paused||stopped)break;
       if (agentOpening() === 'map') {
-        memory.openingScene = startOpening(group); save();
+        memory.openingScene = startOpening(group, openingDestination(adventure)); save();
         console.log('Opening the adventure: drawing the map for its first scene...');
         continue;
       }
