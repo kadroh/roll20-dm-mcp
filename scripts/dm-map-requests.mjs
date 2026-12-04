@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
-import { validateMap, placementPlan } from './map-builder.mjs';
+import { validateMap, placementPlan, repairLayout } from './map-builder.mjs';
 import { renderPlayerMap } from './map-art.mjs';
 import { layoutSchema } from './map-layout-schema.mjs';
 import { compileWalls, fogSettings, renderWallPreview } from './map-visibility.mjs';
@@ -20,6 +20,8 @@ export function buildRequestedMap(request) {
   if (request?.layout) {
     if (Object.keys(request).length !== 1) throw new Error('Invalid layout request');
     const map = structuredClone(request.layout);
+    // Small slips in an AI-drawn layout (a label on an unreachable square) are repaired, not fatal.
+    repairLayout(map);
     const size = validateMap(map);
     if (size.width > 40 || size.height > 40 || map.spawns.length > 12 || map.landmarks.length > 20) throw new Error('AI layout exceeds limits');
     return map;

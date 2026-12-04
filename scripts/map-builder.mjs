@@ -88,6 +88,56 @@ export function validateStyle(style) {
 const key = (x, y) => `${x},${y}`;
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]));
 
+// An AI-drawn layout often puts a label on a spot no one can walk to (a waterwheel in the river, a
+// shelf behind a wall). Rather than reject the whole map, move each unreachable landmark or spawn to
+// the nearest reachable free square within REPAIR_REACH squares; a landmark farther off is dropped.
+// Spawns that cannot be moved are left for validateMap to refuse. Returns what changed. Mutates map.
+export const REPAIR_REACH = 4;
+export function repairLayout(map) {
+  const changes = [];
+  const rows = map?.rows;
+  if (!Array.isArray(rows) || !rows.length || !map.entry) return changes;
+  const walkable = (x, y) => y >= 0 && y < rows.length && x >= 0 && x < rows[y].length && Boolean(terrain[rows[y][x]]?.walkable);
+  if (!walkable(map.entry.x, map.entry.y)) return changes;
+  const reached = new Set([key(map.entry.x, map.entry.y)]);
+  const queue = [[map.entry.x, map.entry.y]];
+  for (let i = 0; i < queue.length; i++) {
+    const [x, y] = queue[i];
+    for (const [nx, ny] of [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]) {
+      if (walkable(nx, ny) && !reached.has(key(nx, ny))) { reached.add(key(nx, ny)); queue.push([nx, ny]); }
+    }
+  }
+  const cells = queue; // every reachable cell, nearest the entry first
+  const nearest = (point, taken) => {
+    let best = null, bestDistance = REPAIR_REACH + 1;
+    for (const [x, y] of cells) {
+      const distance = Math.abs(x - point.x) + Math.abs(y - point.y);
+      if (distance < bestDistance && !taken.has(key(x, y))) { best = { x, y }; bestDistance = distance; }
+    }
+    return best;
+  };
+  const spawnCells = new Set((map.spawns ?? []).map(s => key(s.x, s.y)));
+  for (const spawn of map.spawns ?? []) {
+    if (!Number.isInteger(spawn?.x) || !Number.isInteger(spawn?.y) || reached.has(key(spawn.x, spawn.y))) continue;
+    const to = nearest(spawn, spawnCells);
+    if (!to) continue;
+    spawnCells.delete(key(spawn.x, spawn.y)); spawnCells.add(key(to.x, to.y));
+    changes.push(`moved spawn ${spawn.id} from ${spawn.x},${spawn.y} to ${to.x},${to.y}`);
+    spawn.x = to.x; spawn.y = to.y;
+  }
+  if (Array.isArray(map.landmarks)) {
+    map.landmarks = map.landmarks.filter(landmark => {
+      if (!Number.isInteger(landmark?.x) || !Number.isInteger(landmark?.y) || reached.has(key(landmark.x, landmark.y))) return true;
+      const to = nearest(landmark, new Set());
+      if (!to) { changes.push(`dropped landmark ${landmark.label}: nothing reachable nearby`); return false; }
+      changes.push(`moved landmark ${landmark.label} from ${landmark.x},${landmark.y} to ${to.x},${to.y}`);
+      landmark.x = to.x; landmark.y = to.y;
+      return true;
+    });
+  }
+  return changes;
+}
+
 export function validateMap(map) {
   if (!map || map.version !== 1 || typeof map.name !== 'string' || !map.name.trim() || map.name.length > 100) throw new Error('Invalid map name or version');
   if (!Array.isArray(map.rows) || map.rows.length < 5 || map.rows.length > 60) throw new Error('Map must have 5–60 rows');

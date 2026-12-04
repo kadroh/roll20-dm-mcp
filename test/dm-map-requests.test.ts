@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { buildRequestedMap, saveMapRequest, applyLook } from '../scripts/dm-map-requests.mjs';
-import { validateMap, renderMap } from '../scripts/map-builder.mjs';
+import { validateMap, renderMap, repairLayout } from '../scripts/map-builder.mjs';
 
 describe('DM map proposals', () => {
   it('accepts a non-template layout and rejects exact repeats', async () => {
@@ -54,5 +54,45 @@ describe('DM map proposals', () => {
   });
   it('does nothing for a normal narration response', async () => {
     expect(await saveMapRequest(null, 'event', 'unused')).toBeNull();
+  });
+});
+
+// Live, the first new-adventure opening (2026-12-04): the DM put its "Waterwheel" landmark where no
+// one could walk to, and the whole map was refused.
+describe('repairing small slips in an AI-drawn layout', () => {
+  // A river (~) cuts off the east bank; the entry is on the west bank (x 0-2 reachable).
+  const layout = () => ({ version: 1, name: 'Alder Mill', feetPerCell: 5,
+    rows: Array(5).fill('...~~~...'), entry: { x: 0, y: 0 },
+    spawns: [{ id: 'hero', side: 'player', x: 1, y: 1 }, { id: 'hesta', side: 'npc', x: 6, y: 2 }],
+    landmarks: [{ label: 'Waterwheel', x: 4, y: 1 }, { label: 'Far shed', x: 8, y: 3 }, { label: 'Well', x: 0, y: 3 }] });
+
+  it('moves an unreachable landmark or spawn to the nearest reachable square, and drops a far landmark', () => {
+    const map: any = layout();
+    const changes = repairLayout(map);
+    expect(map.landmarks).toEqual([{ label: 'Waterwheel', x: 2, y: 1 }, { label: 'Well', x: 0, y: 3 }]);
+    expect(map.spawns[1]).toMatchObject({ id: 'hesta', x: 2, y: 2 });
+    expect(changes).toEqual(expect.arrayContaining([expect.stringMatching(/moved landmark Waterwheel/), expect.stringMatching(/dropped landmark Far shed/), expect.stringMatching(/moved spawn hesta/)]));
+    expect(() => validateMap(map)).not.toThrow();
+  });
+
+  it('makes buildRequestedMap accept the layout instead of refusing it', () => {
+    expect(() => validateMap(layout())).toThrow(/Unreachable location|walkable/);
+    const map = buildRequestedMap({ layout: layout() });
+    expect(map.landmarks.map((l: any) => l.label)).toEqual(['Waterwheel', 'Well']);
+  });
+
+  it('leaves a valid layout untouched', () => {
+    const map: any = { ...layout(), spawns: [{ id: 'hero', side: 'player', x: 1, y: 1 }], landmarks: [{ label: 'Well', x: 0, y: 3 }] };
+    const before = JSON.stringify(map);
+    expect(repairLayout(map)).toEqual([]);
+    expect(JSON.stringify(map)).toBe(before);
+  });
+
+  it('does not stack two spawns on one square', () => {
+    const map: any = layout();
+    map.spawns.push({ id: 'sabe', side: 'enemy', x: 6, y: 1 });
+    repairLayout(map);
+    const cells = map.spawns.map((s: any) => `${s.x},${s.y}`);
+    expect(new Set(cells).size).toBe(cells.length);
   });
 });
