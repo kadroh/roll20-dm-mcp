@@ -144,6 +144,7 @@ async function narrate(message, sheet = { available: false }, liveScene = { avai
       mapProtocol: mapDesignProtocol, recentMapLayouts: (memory.mapLayouts ?? []).slice(-3),
       campaignMemory: publicCampaignMemory(memory.campaign), memoryProtocol, movementProtocol, groupProtocol, automaticMapProtocol,
       groupDiscussion: message.groupDiscussion ?? [],
+      ...(message.groupApproval && session.lastMapError ? { previousMapAttemptRejected: session.lastMapError } : {}),
       groupReadiness: { members: group.members, confirmed: group.confirmed, proposal: group.pending ? { destination: group.pending.destination, waiting: group.members.filter(m => group.pending.votes[m.id] !== 'ready').map(m => m.name) } : null },
       partyProtocol: 'If incomingPlayerMessage.partyRound exists, all listed actions are intentions, not completed events. Resolve only the incoming sender, preserving the others for their turns. Do not award outcomes to other players or advance past unresolved checks. For a pass, acknowledge briefly without inventing an action.' };
   const structured = await runDm({ instructions, context, schema: replySchema, onChild: value => { child = value; } });
@@ -337,7 +338,14 @@ async function drain() {
         void notifyStatus('Preparing the next scene map. The party remains here until it is ready.');
         movementAbort = new AbortController();
         try {
-          const preparedMap = await runMapTransition({ operation: 'prepare', request: reply.structured.mapRequest, approval: message.groupApproval, eventKey: message.key }, movementAbort.signal);
+          let preparedMap;
+          try { preparedMap = await runMapTransition({ operation: 'prepare', request: reply.structured.mapRequest, approval: message.groupApproval, eventKey: message.key }, movementAbort.signal); }
+          catch (error) {
+            // Nothing was written: drop the turn so resume asks for a new layout, and tell the DM why.
+            if (error.safeToRetry) { session.inFlight = null; session.lastMapError = error.message; save(); }
+            throw error;
+          }
+          session.lastMapError = null;
           if (paused || stopped || currentGeneration !== generation) break;
           if (!approvalStillValid(group, message.groupApproval, memory.checks, queue.length)) {
             session.inFlight = null; save();

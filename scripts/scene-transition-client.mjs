@@ -8,7 +8,8 @@ export function runMapTransition(command, signal) {
       (error, stdout) => {
         let result;
         try { result = JSON.parse(stdout.trim().split('\n').at(-1)); } catch { /* Never forward raw subprocess errors or credential details. */ }
-        if (error || !result?.ok) return reject(new Error(result?.reason ?? 'Map preparation or activation was interrupted. Inspect data/scene-transitions before retrying.'));
+        if (error || !result?.ok) return reject(Object.assign(new Error(result?.reason ?? 'Map preparation or activation was interrupted. Inspect data/scene-transitions before retrying.'),
+          { safeToRetry: result?.safeToRetry === true }));
         resolve(result);
       });
     child.stdin.on('error', () => reject(new Error('Map transition input closed')));

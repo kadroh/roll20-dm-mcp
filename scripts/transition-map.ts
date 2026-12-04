@@ -18,10 +18,14 @@ const timer = setTimeout(() => process.exit(2), 180000);
 let stage = 'preflight';
 let lock: number | undefined;
 let lockPath = '';
+// Set once a preparation has saved its journal: from then on Roll20 may have changed, so a failure
+// needs inspection. Before it, nothing was written anywhere and the loop may simply try again.
+let journalled = false;
+let command: any;
 try {
   let input = '';
   for await (const chunk of process.stdin) { input += chunk; if (input.length > 100000) throw new Error(); }
-  const command = JSON.parse(input);
+  command = JSON.parse(input);
   if (!['prepare', 'activate'].includes(command.operation) || typeof command.eventKey !== 'string' || command.eventKey.length > 200) throw new Error();
   const checkPermission = () => {
     if (getActiveCampaign().roll20CampaignId !== '22248465') throw new Error();
@@ -67,6 +71,7 @@ try {
       for (const filename of readdirSync(proposal.folder)) copyFileSync(join(proposal.folder, filename), join(files.bundle, filename));
       journal = { eventKey: command.eventKey, approval: command.approval, members, sourceBundleId: source.bundleId,
         sourcePageId: source.publication.pageId, bundleId, bindings, prepared: false };
+      journalled = true;
       await save(journal);
       stage = 'map publication';
       await promisify(execFile)(process.execPath, ['--import', 'tsx', 'scripts/publish-greywater-map.ts', '--adventure', bundleId, '--publish'],
@@ -146,8 +151,20 @@ try {
     } });
     console.log(JSON.stringify({ ok: true, verified: true, pageId: publication.pageId, bundleId, playerViewTestRequired: true }));
   }
-} catch {
-  console.log(JSON.stringify({ ok: false, reason: `Stopped during ${stage}. Current game state must be checked before retrying. Refresh the artwork login if its check failed.` }));
+} catch (error) {
+  // Our own validation messages say what was wrong (a layout without a spawn per party member, a
+  // split party, combat still running...). Bare checks carry none. Neither holds credentials.
+  const detail = error instanceof Error && error.message ? `: ${error.message.slice(0, 200)}` : '';
+  const safeToRetry = command?.operation === 'prepare' && !journalled;
+  if (safeToRetry && command?.request) {
+    try {
+      mkdirSync('data/scene-transitions', { recursive: true });
+      writeFileSync('data/scene-transitions/rejected-latest.json', JSON.stringify({ at: new Date().toISOString(), stage, error: detail.slice(2) || null, eventKey: command.eventKey, approval: command.approval, request: command.request }, null, 2));
+    } catch { /* The report below still goes out. */ }
+  }
+  console.log(JSON.stringify({ ok: false, safeToRetry, reason: safeToRetry
+    ? `The next map was not prepared (${stage}${detail}). Nothing changed in Roll20; resume to try again.`
+    : `Stopped during ${stage}${detail}. Current game state must be checked before retrying. Refresh the artwork login if its check failed.` }));
   process.exitCode = 1;
 } finally {
   clearTimeout(timer);
