@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, openingDue, openingTurn } from '../scripts/dm-agent-loop.mjs';
+import { agentMode, summarizeSheetCard, buildAgentTurn, nextAwaiting, openingStep, startOpening, openingTurn, OPENING_TRANSITION } from '../scripts/dm-agent-loop.mjs';
+import { approvedTransition } from '../scripts/group-consent.mjs';
 
 const card = (inner: string, extra: Record<string, unknown> = {}) => ({ type: 'advancedroll', playerid: 'p1',
   content: `<rolltemplate class="dnd-2024--roll"><div class="meta__character-name">Test Hero</div>${inner}</rolltemplate>`, ...extra });
@@ -172,19 +173,40 @@ describe('reaction windows', () => {
 });
 
 describe('opening a new adventure', () => {
-  const group = { confirmed: true, members: [{ id: 'p1', name: 'PFL' }] };
-  it('is due only for a confirmed party, an empty story and no earlier opening', () => {
-    expect(openingDue({ history: [] }, group)).toBe(true);
-    expect(openingDue({ history: [], opened: true }, group)).toBe(false);
-    expect(openingDue({ history: [{ role: 'player' }] }, group)).toBe(false);
-    expect(openingDue({ history: [] }, { ...group, confirmed: false })).toBe(false);
-    expect(openingDue({ history: [] }, { confirmed: true, members: [] })).toBe(false);
+  const party = () => ({ confirmed: true, members: [{ id: 'p1', name: 'PFL' }], nextId: 1, pending: null as any });
+
+  it('starts with a scene change to a fresh map, already agreed by the confirmed party', () => {
+    const group = party();
+    const memory: any = { history: [] };
+    expect(openingStep(memory, group, {})).toBe('map');
+    memory.openingScene = startOpening(group);
+    expect(group.pending).toMatchObject({ id: '1', kind: 'scene_change', destination: OPENING_TRANSITION.destination, votes: { p1: 'ready' } });
+    expect(approvedTransition(group, { pending: {} })).toMatchObject({ id: '1', destination: OPENING_TRANSITION.destination });
+    // While the map is being drawn and the party moved, nothing else is due.
+    expect(openingStep(memory, group, {})).toBeNull();
   });
-  it('names the characters and keeps the opening hands-off', () => {
-    const turn = openingTurn([{ name: 'PFL', characterName: 'Test Hero' }, { name: 'Ley' }]);
-    expect(turn.operator).toMatch(/The party: Test Hero, Ley\./);
-    expect(turn.operator).toMatch(/setup questions/);
+
+  it('welcomes the party once that scene change has finished, and only once', () => {
+    const group = party();
+    const memory: any = { history: [{ role: 'dm', content: 'You arrive at Alder Mill.' }], openingScene: '1' };
+    const session = { lastGroupTransition: { id: '1', destination: OPENING_TRANSITION.destination } };
+    expect(openingStep(memory, group, session)).toBe('welcome');
+    memory.opened = true;
+    expect(openingStep(memory, group, session)).toBeNull();
+  });
+
+  it('does nothing for a story already under way, or before the party is confirmed', () => {
+    expect(openingStep({ history: [{ role: 'player' }] }, party(), {})).toBeNull();
+    expect(openingStep({ history: [] }, { ...party(), confirmed: false }, {})).toBeNull();
+    expect(openingStep({ history: [] }, { ...party(), members: [] }, {})).toBeNull();
+    expect(openingStep({ history: [], opened: true }, party(), {})).toBeNull();
+  });
+
+  it('names only the party and keeps the welcome hands-off', () => {
+    const turn = openingTurn([{ name: 'PFL', characterName: 'Test Hero' }], { history: [{ role: 'dm', content: 'You arrive.' }] });
+    expect(turn.operator).toMatch(/The party: Test Hero; nobody else is playing/);
+    expect(turn.operator).toMatch(/setup/);
     expect(turn.operator).toMatch(/Do not roll, move tokens, reveal anyone or start a fight/);
-    expect(turn.recentPublicHistory).toEqual([]);
+    expect(turn.recentPublicHistory).toEqual([{ role: 'dm', content: 'You arrive.' }]);
   });
 });

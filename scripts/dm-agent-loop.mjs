@@ -16,23 +16,42 @@ export function npcTurnFor(npc, { combat, history = [], campaignMemory = [] } = 
     combat, recentPublicHistory: history.slice(-12), campaignMemory };
 }
 
-// A brand-new story (no history, never opened) with a confirmed party: the DM speaks first, instead
-// of waiting in silence for a player to guess what to say.
-export function openingDue(memory, group) {
-  return !memory?.opened && (memory?.history?.length ?? 0) === 0 && Boolean(group?.confirmed) && (group?.members?.length ?? 0) > 0;
+// Opening a new story (agent mode), so the DM speaks first instead of waiting in silence:
+//   'map'     the story is empty: start a scene change to the adventure's opening scene. It runs
+//             through the normal group-transition path, which designs a new map, publishes it and
+//             moves only the party's tokens onto it, so nothing from an older story stays on screen.
+//   'welcome' that scene change finished: the DM welcomes the party and asks setup questions.
+//   null      nothing to do (already opened, party not confirmed, or the scene change is under way).
+export const OPENING_TRANSITION = Object.freeze({ kind: 'scene_change',
+  destination: 'The opening scene of the new adventure', reason: 'A new adventure begins.' });
+
+export function openingStep(memory, group, session) {
+  if (memory?.opened || !group?.confirmed || !(group?.members?.length > 0)) return null;
+  if (!memory.openingScene) return (memory.history?.length ?? 0) === 0 && !group.pending ? 'map' : null;
+  const done = session?.lastGroupTransition;
+  return done?.id === memory.openingScene && done?.destination === OPENING_TRANSITION.destination ? 'welcome' : null;
 }
 
-// The operator turn that opens a new adventure. players: the readiness gate's players
-// ({ name: the player's name, characterName }).
-export function openingTurn(players, { combat } = {}) {
+// Starts the opening scene change, already agreed: confirming the party for a new adventure is the
+// group's agreement to begin it. Returns the transition id to remember as memory.openingScene.
+export function startOpening(group) {
+  const pending = { id: String(group.nextId++), ...OPENING_TRANSITION, requester: group.members[0].id, votes: {}, revision: 1 };
+  for (const member of group.members) pending.votes[member.id] = 'ready';
+  group.pending = pending;
+  return pending.id;
+}
+
+// The operator turn that welcomes the party once they stand in the opening scene. players: the
+// readiness gate's players ({ name: the player's name, characterName }).
+export function openingTurn(players, { combat, history = [] } = {}) {
   const party = players.map(p => p.characterName ?? p.name ?? 'a player').join(', ');
   return {
-    operator: `A new adventure begins now and nobody has spoken yet. The party: ${party}. Open the session: welcome them by `
-      + 'their characters\' names; ask one or two quick setup questions (for example how their characters know each other, what '
-      + 'brought them here, or what they want from tonight); then set the opening scene of the adventure brief (or, with no '
-      + 'brief, a scene of your own) and end by asking what they do. Read the board first so the scene matches the map. '
-      + 'Do not roll, move tokens, reveal anyone or start a fight in this opening. Keep it under 200 words.',
-    combat, recentPublicHistory: [], campaignMemory: [],
+    operator: `A new adventure has just begun: the party has arrived in its opening scene, described in recentPublicHistory. `
+      + `The party: ${party}; nobody else is playing. Welcome them by their characters' names, ask one or two quick setup `
+      + 'questions (for example what brought them here, or what they want from tonight), point them at what is in front of '
+      + 'them in the adventure brief, and end by asking what they do. Do not repeat the whole scene description. Do not roll, '
+      + 'move tokens, reveal anyone or start a fight. Keep it under 150 words.',
+    combat, recentPublicHistory: history.slice(-12), campaignMemory: [],
   };
 }
 

@@ -80,4 +80,21 @@ describe('new-adventure archive', () => {
     expect(() => archiveStory(dir, { now })).toThrow(/fight is in progress/);
     expect(readdirSync(dir)).toEqual(['agent-combat.json']);
   });
+
+  it('keeps the confirmed party and the handled chat, and nothing of the story', () => {
+    writeFileSync(join(dir, 'memory.json'), JSON.stringify({ history: [{ role: 'dm', content: 'old' }], seen: ['k1'], opened: true,
+      campaign: { version: 1, records: [{ id: 'old' }] },
+      session: { group: { members: [{ id: 'p1', name: 'PFL' }], confirmed: true, nextId: 4, pending: { id: '3' } }, knownPlayers: [['p1', 'Test Hero']] } }));
+    const { party } = archiveStory(dir, { now });
+    expect(party).toEqual(['PFL']);
+    const fresh = JSON.parse(readFileSync(join(dir, 'memory.json'), 'utf8'));
+    expect(fresh).toEqual({ history: [], seen: ['k1'], session: { inbox: [], inFlight: null, pauseReason: null, partyRound: null,
+      group: { members: [{ id: 'p1', name: 'PFL' }], confirmed: true, nextId: 1, pending: null }, knownPlayers: [['p1', 'Test Hero']] } });
+  });
+
+  it('forgets the party with keepParty false', () => {
+    writeFileSync(join(dir, 'memory.json'), JSON.stringify({ history: [], session: { group: { members: [{ id: 'p1', name: 'PFL' }], confirmed: true } } }));
+    expect(archiveStory(dir, { now, keepParty: false }).party).toEqual([]);
+    expect(existsSync(join(dir, 'memory.json'))).toBe(false);
+  });
 });

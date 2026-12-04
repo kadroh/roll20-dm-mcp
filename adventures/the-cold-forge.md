@@ -4,17 +4,25 @@ A one-session adventure (about an hour) for 1–3 level 1–3 characters, writte
 of the AI DM once: talk, a skill check, group-agreed travel to a newly drawn map, a hidden enemy, a
 short fight with movement and reactions, a parley, sheet resources and both kinds of rest.
 
-## Opening scene: Greywater Mill (the map the party is on now)
+## Opening scene: Alder Mill, in the hamlet of Millbrook
 
-Late afternoon at Greywater Mill, a working watermill on a slow river. The great wheel turns, but
-the millstones inside are still: the iron pin that drives them snapped this morning.
+The story starts here, on a map of its own. Design it as a small working watermill (about 20 x 16
+squares):
 
-**Hesta Greywater**, the miller (sixties, flour to the elbows, blunt), comes out to the party.
+- A timber mill house on the bank of a slow river (`~`), with the waterwheel on the river side.
+  Inside: the millstones (`M`, with the landmark "Millstones" beside it), sacks and barrels, a
+  table and a doorway facing a small yard.
+- The yard: a cart, a few crates, a well, a fence, some trees. A road runs from the yard west (where
+  the party arrives) and east to a wooden bridge over the river: the way to the forge.
+- **Hesta Alder** (an `npc` spawn, id `hesta-alder`) stands in the mill doorway. No enemies on this map.
+
+Late afternoon. The great wheel turns, but the millstones inside are still: the iron pin that
+drives them snapped this morning.
+
+**Hesta Alder**, the miller (sixties, flour to the elbows, blunt), comes out to the party.
 She sent her grandson across the river to the hamlet's smith, **Brann Holloway**, for a new pin two
 days ago. The boy came back saying the forge was cold and the door barred. Brann never lets his
 forge go cold. She will pay 10 gp each to anyone who brings back the pin, and Brann with it.
-
-Any token hidden on this opening map is a leftover from testing: never reveal it or mention it.
 
 **What Hesta holds back:** yesterday she saw two strangers cross the bridge toward the forge, one
 with a crossbow, and she has been too frightened to say so. An Insight check (DC 12) on her, or a

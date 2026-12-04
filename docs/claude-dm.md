@@ -163,6 +163,12 @@ a check, group-agreed travel to a newly drawn forge map, a hidden archer, a shor
 and an opportunity attack, a parley, sheet resources, and short and long rests.
 
 **The opening.** In agent mode a new story no longer waits in silence for a player to speak. Once the
-party is confirmed and the loop resumes, the DM opens: it welcomes the characters, asks one or two
-setup questions and sets the opening scene (from the brief, if there is one), without rolling,
-moving or revealing anything. `memory.opened` records that it happened, so it runs once per story.
+party is confirmed and the loop resumes, the DM starts a scene change to the adventure's opening scene,
+already agreed (confirming the party for a new adventure is that agreement). It runs through the normal
+group-transition path, so a new map is designed, published and activated, and only the party's tokens
+move onto it: nothing from an earlier story stays on screen. After the players confirm the new map
+(`player ready`, then `resume`), the DM welcomes the characters and asks a setup question or two.
+`memory.openingScene` and `memory.opened` keep each step to once per story.
+
+`new-adventure.mjs` keeps the confirmed party (and the list of chat messages already handled) in a
+fresh `memory.json`, so a new story needs no `join party` / `party all`; `--new-party` drops it.
