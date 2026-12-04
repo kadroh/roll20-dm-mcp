@@ -181,3 +181,26 @@ describe("get_token reads the new properties back (#204)", () => {
     expect(t).toHaveProperty("bar1_num_permission", "");
   });
 });
+
+// The MCP SDK drops fields a tool schema does not list, so set_token_props called only with such
+// fields (bar1_value, represents, vision flags) used to send the relay an empty write and come back
+// as "setTokenProps: no properties to set" in the server log.
+describe("set_token_props with nothing it can set", () => {
+  it("refuses before the relay and names the tools that take those fields", async () => {
+    await expect(h.callTool("set_token_props", { tokenId, bar1_value: 3, has_bright_light_vision: true }))
+      .rejects.toThrow(/Nothing to set.*update_token_hp/);
+    expect(prop("bar1_value")).toBe(7);
+  });
+
+  it("batch_exec reports an empty setTokenProps as that op's error and still runs the others", async () => {
+    const { text } = await h.callTool("batch_exec", { ops: [
+      { id: "empty", action: "setTokenProps", args: { tokenId, props: {} } },
+      { id: "tint", action: "setTokenProps", args: { tokenId, props: { tint_color: "#ff0000" } } },
+    ] });
+    const results = JSON.parse(text.slice(text.lastIndexOf("\n\n"))) as { id: string; error?: string }[];
+    const errors = Object.fromEntries(results.map((r) => [r.id, r.error]));
+    expect(errors.empty).toMatch(/no properties to set/);
+    expect(errors.tint).toBeUndefined();
+    expect(prop("tint_color")).toBe("#ff0000");
+  });
+});

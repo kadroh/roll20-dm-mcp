@@ -59,6 +59,10 @@ const RESERVED_MARKER_CONDITIONS: Record<string, string> = (() => {
   return out;
 })();
 
+const NO_TOKEN_PROPS = "Nothing to set: none of the fields given is one set_token_props writes. "
+  + "Fields it does not list (bar1_value, represents, vision or light settings) are dropped before they reach it. "
+  + "Use update_token_hp for HP, set_token_aura for auras; the accepted fields are listed in this tool's schema.";
+
 export function registerCombatTools(server: McpServer): void {
   server.tool(
     "get_token_markers",
@@ -545,6 +549,10 @@ export function registerCombatTools(server: McpServer): void {
         if (op.action === "setTokenProps" && !(args.props && typeof args.props === "object")) {
           const { tokenId, id: _id, action: _action, ...rest } = args;
           args = { tokenId, props: rest };
+        }
+        if (op.action === "setTokenProps" && Object.keys(args.props as object).length === 0) {
+          resolveErrors.set(i, { id: label, error: "setTokenProps: no properties to set; put the fields to change under args.props" });
+          continue;
         }
 
         relayOrigIndex.push(i);
@@ -1306,6 +1314,10 @@ export function registerCombatTools(server: McpServer): void {
       for (const [k, v] of Object.entries(fields)) {
         if (v !== undefined) props[k] = v;
       }
+      // The SDK drops fields this schema does not list (bar1_value, represents, vision/light flags)
+      // before the handler runs, so a call made only of those arrives empty. Refuse it here with
+      // the tools that do take them, instead of a bare relay error.
+      if (Object.keys(props).length === 0) throw new Error(NO_TOKEN_PROPS);
       await roll20.relayCommand({ action: "setTokenProps", tokenId: resolvedTokenId, props });
       return text(`Updated token ${characterName ?? resolvedTokenId}: ${Object.keys(props).join(", ")}`);
     }
