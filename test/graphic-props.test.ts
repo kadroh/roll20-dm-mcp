@@ -183,11 +183,11 @@ describe("get_token reads the new properties back (#204)", () => {
 });
 
 // The MCP SDK drops fields a tool schema does not list, so set_token_props called only with such
-// fields (bar1_value, represents, vision flags) used to send the relay an empty write and come back
+// fields (bar1_value, represents) used to send the relay an empty write and come back
 // as "setTokenProps: no properties to set" in the server log.
 describe("set_token_props with nothing it can set", () => {
   it("refuses before the relay and names the tools that take those fields", async () => {
-    await expect(h.callTool("set_token_props", { tokenId, bar1_value: 3, has_bright_light_vision: true }))
+    await expect(h.callTool("set_token_props", { tokenId, bar1_value: 3, represents: "char-1" }))
       .rejects.toThrow(/Nothing to set.*update_token_hp/);
     expect(prop("bar1_value")).toBe(7);
   });
@@ -202,5 +202,28 @@ describe("set_token_props with nothing it can set", () => {
     expect(errors.empty).toMatch(/no properties to set/);
     expect(errors.tint).toBeUndefined();
     expect(prop("tint_color")).toBe("#ff0000");
+  });
+});
+
+describe("set_token_props — vision and light", () => {
+  it("gives a token sight, darkvision and a torch's light in one call", async () => {
+    const r = await h.callTool("set_token_props", {
+      tokenId, has_bright_light_vision: true, has_night_vision: true, night_vision_distance: 60,
+      emits_bright_light: true, bright_light_distance: 20, emits_low_light: true, low_light_distance: 40, lightColor: "transparent",
+    });
+    expect(r.isError).toBe(false);
+    expect([prop("has_bright_light_vision"), prop("has_night_vision"), prop("night_vision_distance")]).toEqual([true, true, 60]);
+    expect([prop("emits_bright_light"), prop("bright_light_distance"), prop("low_light_distance"), prop("lightColor")])
+      .toEqual([true, 20, 40, "transparent"]);
+  });
+
+  it("writes false, so sight and light can be switched off", async () => {
+    await h.callTool("set_token_props", { tokenId, has_night_vision: true, emits_bright_light: true });
+    await h.callTool("set_token_props", { tokenId, has_night_vision: false, emits_bright_light: false });
+    expect([prop("has_night_vision"), prop("emits_bright_light")]).toEqual([false, false]);
+  });
+
+  it("rejects an impossible cone width", async () => {
+    await expect(h.callTool("set_token_props", { tokenId, limit_field_of_vision_total: 400 })).rejects.toThrow();
   });
 });

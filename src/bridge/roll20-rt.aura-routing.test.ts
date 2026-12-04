@@ -24,6 +24,16 @@ describe("setTokenProps aura routing (#210)", () => {
     expect(tokenPropsNeedMod({ tint_color: "#ff0000", aura1_color: "#00ff00" })).toBe(false);
   });
 
+  it("sends vision and light writes through the Mod, the path verified live for them", () => {
+    for (const k of ["has_bright_light_vision", "has_night_vision", "night_vision_distance", "emits_bright_light",
+      "bright_light_distance", "emits_low_light", "low_light_distance", "dim_light_opacity", "lightColor",
+      "light_sensitivity_multiplier", "has_limit_field_of_vision", "limit_field_of_night_vision_total",
+      "has_directional_dim_light", "directional_bright_light_center"]) {
+      expect(tokenPropsNeedMod({ [k]: 1 }), k).toBe(true);
+    }
+    expect(tokenPropsNeedMod({ name: "Kekha", left: 105, bar2_value: 3 })).toBe(false);
+  });
+
   it("does NOT handle setTokenProps {aura2_radius:5} directly — and never even looks the token up", async () => {
     // With RT_DEBUG on, a direct attempt that fails (no RTDB connection in a test) logs
     // "direct write setTokenProps failed → Mod fallback". The routing guard must return before

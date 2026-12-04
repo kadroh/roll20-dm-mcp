@@ -60,7 +60,7 @@ const RESERVED_MARKER_CONDITIONS: Record<string, string> = (() => {
 })();
 
 const NO_TOKEN_PROPS = "Nothing to set: none of the fields given is one set_token_props writes. "
-  + "Fields it does not list (bar1_value, represents, vision or light settings) are dropped before they reach it. "
+  + "Fields it does not list (bar1_value, represents) are dropped before they reach it. "
   + "Use update_token_hp for HP, set_token_aura for auras; the accepted fields are listed in this tool's schema.";
 
 export function registerCombatTools(server: McpServer): void {
@@ -1261,7 +1261,7 @@ export function registerCombatTools(server: McpServer): void {
 
   server.tool(
     "set_token_props",
-    "Set one or more properties on a Roll20 token — name, position, aura, tint, bars, layer, bar-number visibility, movement lock, opacity/scenery flags, etc. Use tint_color for colored overlays. Use bar1_num_permission to control whether the table can read a token's HP digits, lockMovement to pin a token, renderAsScenery for map dressing that should not show through walls, and currentSide to flip a rollable token between its faces (sandbox v1.5 only). Target with characterName (or tokenId) — same as every other token-mutation tool. For a spell EMANATION (Spirit Guardians, Aura of Protection — anything that moves with the creature) prefer set_token_aura: it is one call, defaults to player-visible, and takes the aura shape. The raw aura fields here stay for fine-grained edits.",
+    "Set one or more properties on a Roll20 token — name, position, aura, tint, bars, layer, bar-number visibility, movement lock, opacity/scenery flags, etc. Use tint_color for colored overlays. Use bar1_num_permission to control whether the table can read a token's HP digits, lockMovement to pin a token, renderAsScenery for map dressing that should not show through walls, and currentSide to flip a rollable token between its faces (sandbox v1.5 only). Target with characterName (or tokenId) — same as every other token-mutation tool. For a spell EMANATION (Spirit Guardians, Aura of Protection — anything that moves with the creature) prefer set_token_aura: it is one call, defaults to player-visible, and takes the aura shape. The raw aura fields here stay for fine-grained edits. Vision and light: has_bright_light_vision (a player token that sees nothing usually lacks this), has_night_vision + night_vision_distance for darkvision, emits_bright_light/emits_low_light with their distances for a carried light, and the cone fields for limited sight or a directional lantern.",
     {
       characterName: z.string().optional().describe("Target token/character name exactly as on the map, e.g. 'Thorne'."),
       tokenId: z.string().optional().describe("Roll20 token ID — overrides characterName lookup."),
@@ -1298,6 +1298,32 @@ export function registerCombatTools(server: McpServer): void {
       fadeOnOverlap: z.boolean().optional().describe("Fade this object when a token overlaps it (default true) — the foreground-overlap fade."),
       fadeOpacity: z.number().min(0).max(1).optional().describe("Opacity to fade to while overlapped, 0–1 (default 0.3). Only meaningful with fadeOnOverlap."),
       night_vision_effect: z.string().optional().describe("UDL night-vision effect for this token's sight. Roll20 documents 'Dimming' and 'Nocturnal'; '' clears it. Free string, not an enum, so an effect name Roll20 adds later passes straight through."),
+      // Vision and light (Roll20 dynamic lighting). The same set the scene transfer copies onto a
+      // player's new token (copiedPlayerProps in scripts/scene-transition.mjs), verified live there.
+      // These writes always go through the Mod, as every live vision fix has (tokenPropsNeedMod).
+      has_bright_light_vision: z.boolean().optional().describe("The token has sight: it sees what is lit. A player token needs this true to see anything at all."),
+      has_night_vision: z.boolean().optional().describe("Darkvision: the token sees in the dark out to night_vision_distance."),
+      night_vision_distance: z.number().min(0).optional().describe("Darkvision range in feet, e.g. 60."),
+      night_vision_tint: z.string().optional().describe("#hex tint for what darkvision shows, or 'transparent'."),
+      emits_bright_light: z.boolean().optional().describe("The token gives off bright light out to bright_light_distance (a torch: 20)."),
+      bright_light_distance: z.number().min(0).optional().describe("Bright light radius in feet."),
+      emits_low_light: z.boolean().optional().describe("The token gives off dim light out to low_light_distance (a torch: 40)."),
+      low_light_distance: z.number().min(0).optional().describe("Dim light radius in feet, measured from the token (it includes the bright radius)."),
+      dim_light_opacity: z.number().min(0).max(1).optional().describe("How dark the dim-light band looks, 0–1."),
+      lightColor: z.string().optional().describe("#hex colour of the light the token gives off. 'transparent' (untinted) is what looked right in player view on the test campaign; tints washed the map out. Note the camelCase."),
+      light_sensitivity_multiplier: z.number().min(0).optional().describe("Multiplier on how much light the token needs to see by; 1 is normal."),
+      has_limit_field_of_vision: z.boolean().optional().describe("Limit the token's sight to a cone."),
+      limit_field_of_vision_center: z.number().optional().describe("Direction of the sight cone in degrees."),
+      limit_field_of_vision_total: z.number().min(0).max(360).optional().describe("Width of the sight cone in degrees."),
+      has_limit_field_of_night_vision: z.boolean().optional().describe("Limit darkvision to a cone."),
+      limit_field_of_night_vision_center: z.number().optional().describe("Direction of the darkvision cone in degrees."),
+      limit_field_of_night_vision_total: z.number().min(0).max(360).optional().describe("Width of the darkvision cone in degrees."),
+      has_directional_bright_light: z.boolean().optional().describe("Emit bright light as a cone (a bullseye lantern)."),
+      directional_bright_light_center: z.number().optional().describe("Direction of the bright-light cone in degrees."),
+      directional_bright_light_total: z.number().min(0).max(360).optional().describe("Width of the bright-light cone in degrees."),
+      has_directional_dim_light: z.boolean().optional().describe("Emit dim light as a cone."),
+      directional_dim_light_center: z.number().optional().describe("Direction of the dim-light cone in degrees."),
+      directional_dim_light_total: z.number().min(0).max(360).optional().describe("Width of the dim-light cone in degrees."),
       bar_location: z.string().optional().describe("Where the token's bars are drawn: 'overlap_top', 'overlap_bottom', 'bottom', or '' for the default (above the token). Useful on small tokens where the bars cover the art."),
       compact_bar: z.string().optional().describe("Compact (thin) bar presentation: 'compact' to enable, '' for normal. A string, not a boolean — Roll20's own vocabulary."),
       currentSide: z.number().int().min(0).optional().describe("SANDBOX v1.5 ONLY — index into the token's `sides` (rollable table token). Setting it auto-updates imgsrc, Marketplace art included, so it flips a token between forms (wildshape, a door's open/closed art) with no re-upload. On sandbox v1.0 the write lands and nothing happens. If the same write also carries a valid imgsrc, imgsrc wins."),
@@ -1314,7 +1340,7 @@ export function registerCombatTools(server: McpServer): void {
       for (const [k, v] of Object.entries(fields)) {
         if (v !== undefined) props[k] = v;
       }
-      // The SDK drops fields this schema does not list (bar1_value, represents, vision/light flags)
+      // The SDK drops fields this schema does not list (bar1_value, represents)
       // before the handler runs, so a call made only of those arrives empty. Refuse it here with
       // the tools that do take them, instead of a bare relay error.
       if (Object.keys(props).length === 0) throw new Error(NO_TOKEN_PROPS);

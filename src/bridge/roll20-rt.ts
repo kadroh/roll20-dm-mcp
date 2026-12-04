@@ -868,9 +868,12 @@ async function tryDirectRead(cmd: Record<string, unknown>): Promise<unknown | ty
 // A setTokenProps that must reach the Mod instead of being written straight to RTDB. Aura
 // radius writes do: the Mod owns the concentration-aura slot registry (#210) and must release
 // (or reset) a claim when the DM overwrites that slot's ring by hand — a direct write would
-// change the ring behind the registry's back.
+// change the ring behind the registry's back. Vision and light writes do too: every live vision fix
+// (readiness repair, scene activation, the light on the inn hearth) went through the Mod, and that is
+// the path verified to update what players see; a direct RTDB write of them has not been tested.
+const VISION_OR_LIGHT = /^(has_bright_light_vision|has_night_vision|night_vision_|emits_|bright_light_distance|low_light_distance|dim_light_opacity|lightColor|light_sensitivity_multiplier|has_limit_field_of_|limit_field_of_|has_directional_|directional_)/;
 export function tokenPropsNeedMod(props: Record<string, unknown>): boolean {
-  return Object.keys(props).some((k) => /^aura[12]_radius$/.test(k));
+  return Object.keys(props).some((k) => /^aura[12]_radius$/.test(k) || VISION_OR_LIGHT.test(k));
 }
 
 async function tryDirectWrite(cmd: Record<string, unknown>): Promise<unknown | typeof NOT_HANDLED> {
