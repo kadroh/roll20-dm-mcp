@@ -238,6 +238,28 @@ export const DRAW = {
       + rect(p.cx - c * 0.24, p.cy - c * 0.36, c * 0.48, c * 0.24, `rx="${f1(c * 0.08)}" fill="${ctx.tex('stone')}" stroke="#2a2a2a" stroke-width="2.5"`)
       + line(p.cx - c * 0.1, p.cy - c * 0.24, p.cx + c * 0.1, p.cy - c * 0.24, 'stroke="#2a2a2a" stroke-width="2" opacity="0.6"');
   },
+  // Machinery: a wooden frame holding a millstone (grooved, round), with a toothed gear on the frame.
+  M(p, ctx) {
+    const { c } = ctx, i = c * 0.08, X = p.X + i, Y = p.Y + i, w = p.W - 2 * i, h = p.H - 2 * i;
+    let out = tinted(X, Y, w, h, ctx.tex(p.along ? 'boards' : 'boardsV'), '#3a2614', 0.35, 3) + rect(X, Y, w, h, `rx="3" fill="none" ${OUTLINE}`);
+    // Cross-beams of the frame.
+    out += line(X, Y, X + w, Y + h, 'stroke="#2a1d12" stroke-width="5" opacity="0.7"') + line(X + w, Y, X, Y + h, 'stroke="#2a1d12" stroke-width="5" opacity="0.7"');
+    // The millstone, centred on the piece's short side (or the whole piece when square).
+    const r = Math.min(w, h) * 0.4, sx = p.along ? X + Math.min(w, h) / 2 + i : p.cx, sy = p.along ? p.cy : Y + Math.min(w, h) / 2 + i;
+    out += circle(sx, sy, r, `fill="${ctx.tex('stone')}" ${OUTLINE}`) + circle(sx, sy, r, `fill="${ctx.grad(['#ffffff', '#888888', '#000000'])}" opacity="0.2"`);
+    for (let k = 0; k < 8; k++) {
+      const a = (k / 8) * Math.PI * 2;
+      out += line(sx + Math.cos(a) * r * 0.25, sy + Math.sin(a) * r * 0.25, sx + Math.cos(a + 0.35) * r * 0.92, sy + Math.sin(a + 0.35) * r * 0.92, 'stroke="#2a2a2a" stroke-width="2" opacity="0.55"');
+    }
+    out += circle(sx, sy, r * 0.18, 'fill="#3a2614" stroke="#1c140c" stroke-width="2"');
+    // A gear on the far end of the frame.
+    const gr = Math.min(w, h) * 0.2, gx = p.along ? X + w - gr * 1.4 : p.cx + Math.min(w, h) * 0.22, gy = p.along ? p.cy + Math.min(w, h) * 0.22 : Y + h - gr * 1.4;
+    const teeth = Array.from({ length: 20 }, (_, k) => {
+      const a = (k / 20) * Math.PI * 2, d = k % 2 ? gr : gr * 1.25;
+      return `${f1(gx + Math.cos(a) * d)},${f1(gy + Math.sin(a) * d)}`;
+    }).join(' ');
+    return out + `<polygon points="${teeth}" fill="#6a5a48" stroke="#1c140c" stroke-width="2" stroke-linejoin="round"/>` + circle(gx, gy, gr * 0.35, 'fill="#2a2420"');
+  },
   // A generic obstacle: furniture indoors, a boulder outdoors.
   O(p, ctx) { return ctx.indoor ? DRAW.x(p, ctx) : DRAW.R(p, ctx); },
 };
@@ -273,7 +295,7 @@ export const DRAW_SURFACE = {
 
 // Which kinds join same-tile neighbours into one piece (a long table, a bed, a rug); the rest are drawn per cell.
 // (O is special: an indoor rectangular run is a table, anything else single crates or boulders.)
-export const JOINED = new Set(['t', 'B', 'C', 'L', 'K', 'E', 'V', 'A', 'u', 'S', 'F', 'W']);
+export const JOINED = new Set(['t', 'B', 'C', 'L', 'K', 'E', 'V', 'A', 'u', 'S', 'F', 'W', 'M']);
 // Round things cast round shadows; the rest cast boxes.
 export const ROUND = new Set(['T', 'b', 'k', 'R', 'P', 'W', 'G', 'Y', 'F']);
 

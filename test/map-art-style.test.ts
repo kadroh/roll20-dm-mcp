@@ -27,7 +27,7 @@ const everyTile = [
   '.###+########..',
   '.gsmnirr..W.KK.',
   '.ww~~llpp.E.V.G',
-  '..h..O..OO.....',
+  '..h..O..OO..MM.',
 ];
 
 describe('map style', () => {

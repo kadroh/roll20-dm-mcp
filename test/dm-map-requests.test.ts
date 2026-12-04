@@ -47,6 +47,10 @@ describe('DM map proposals', () => {
     expect(tavern.rows.join('')).not.toContain('O');
     const road = buildRequestedMap({ template: 'road', partySize: 2, enemyCount: 2 });
     for (const tile of ['T', 'b', 'R', 'g']) expect(road.rows.join('')).toContain(tile);
+    // The mill's grinding machinery is machinery, not a generic block that renders as a table.
+    const mill = buildRequestedMap({ template: 'mill', partySize: 2, enemyCount: 2 });
+    expect(mill.rows.join('').match(/M/g)).toHaveLength(4);
+    expect(mill.rows.join('')).not.toContain('O');
   });
   it('does nothing for a normal narration response', async () => {
     expect(await saveMapRequest(null, 'event', 'unused')).toBeNull();

@@ -65,7 +65,7 @@ export const PROP_DIR = fileURLToPath(new URL('../assets/local/', import.meta.ur
 // Tile -> prop kind.
 export const KIND_OF = {
   T: 'tree', b: 'bush', R: 'rock', t: 'table', B: 'bed', k: 'barrel', x: 'crate', C: 'counter', L: 'shelf', F: 'hearth',
-  A: 'altar', W: 'well', Y: 'statue', P: 'pillar', K: 'cart', E: 'tent', V: 'stall', G: 'gravestone', h: 'barricade', u: 'rug',
+  A: 'altar', W: 'well', Y: 'statue', P: 'pillar', K: 'cart', E: 'tent', V: 'stall', G: 'gravestone', M: 'machinery', h: 'barricade', u: 'rug',
 };
 // chair: seats set beside tables (art facing south, backrest at the top). table-dressing and
 // shelf-dressing: things laid on tables and shelves.
