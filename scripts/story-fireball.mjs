@@ -1,4 +1,5 @@
 import {coverBonus} from './story-terrain.mjs';
+import {blocksSight} from './map-builder.mjs';
 import {hasDodge} from './story-maneuvers.mjs';
 import {concentrationDamage,endConcentration} from './story-concentration.mjs';
 import {resolveHeroInjury} from './hero-injury.mjs';
@@ -7,7 +8,7 @@ import {applyPacket} from './combat-defenses.mjs';
 function clear(rows,a,b){
   let x=a.x,y=a.y,ix=0,iy=0;
   const dx=b.x-x,dy=b.y-y;
-  const open=(x,y)=>rows[y]?.[x]&&!['#','O'].includes(rows[y][x]);
+  const open=(x,y)=>rows[y]?.[x]&&!blocksSight(rows[y][x]);
   if(!open(x,y)||!open(b.x,b.y))return false;
   while(x!==b.x||y!==b.y){
     const cross=(1+2*ix)*Math.abs(dy)-(1+2*iy)*Math.abs(dx);
@@ -50,7 +51,7 @@ export function castFireball(f,hero,command,key,board,die){
       preview.targets=targets;
       return {text:'Blast now includes '+targets.map(id=>actors.find(a=>a.id===id).name).join(', ')+'. Type release fireball again or pass.'};
     }
-    f.preview={actor:hero.id,x,y,targets};return {text:'Fireball includes '+targets.map(id=>actors.find(a=>a.id===id).name+(f.heroes.some(h=>h.id===id)?' (party)':'')).join(', ')+'. Type cast fireball now, hold fireball for the selected enemy’s turn, hold fireball on ALLY, hold fireball on entry, or cancel cast.'};
+    f.preview={actor:hero.id,x,y,targets};return {text:'Fireball includes '+targets.map(id=>actors.find(a=>a.id===id).name+(f.heroes.some(h=>h.id===id)?' (party)':'')).join(', ')+'. Type cast fireball now, hold fireball for the selected enemyï¿½s turn, hold fireball on ALLY, hold fireball on entry, or cancel cast.'};
   }
   if(holding){
     if(hero.reactionSpent)return {text:'Your reaction is unavailable.'};

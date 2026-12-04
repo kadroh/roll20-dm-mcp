@@ -27,7 +27,7 @@ const { loadActiveScene } = await import('./active-scene.mjs');
 // @ts-ignore
 const { TEST_CAMPAIGN } = await import('./map-publisher.mjs');
 // @ts-ignore
-const { terrain } = await import('./map-builder.mjs');
+const { terrain, tileLegend } = await import('./map-builder.mjs');
 // @ts-ignore
 const combatRules = await import('./agent-combat.mjs');
 // @ts-ignore Local module.
@@ -57,7 +57,7 @@ const server = new McpServer({ name: 'roll20-dm-agent', version: '0.1.0' });
 
 server.tool('get_scene_grid',
   'The active scene as a grid of 5-foot cells (x east, y south, zero-based) and the visible tokens on it. '
-  + 'Legend: # wall, O furniture, ~ water (these block movement), + door, anything else walkable. Use it to plan move_npc paths. '
+  + '"legend" names each tile in this map and its rules; "blocked" lists the tiles nothing can walk through. Use it to plan move_npc paths. '
   + '"hidden" lists NPC tokens on the GM layer: they exist but the players cannot see them. Never mention them until revealed.',
   {},
   async () => {
@@ -66,6 +66,7 @@ server.tool('get_scene_grid',
       const visible = Object.entries(tokens).filter(([, t]) => t?.layer === 'objects' && Number.isFinite(t.left) && Number.isFinite(t.top));
       return text({ scene: map.name, width: map.rows[0].length, height: map.rows.length, rows: map.rows,
         blocked: Object.entries(terrain).filter(([, v]: any) => !v.walkable).map(([k]) => k),
+        legend: tileLegend(map.rows),
         tokens: visible.map(([id, t]) => ({ id, name: String(t.name ?? '').slice(0, 100), x: (t.left - 35) / 70, y: (t.top - 35) / 70,
           kind: t.controlledby || (t.represents && characters[t.represents]?.controlledby) ? 'player' : 'npc' })),
         hidden: Object.entries(tokens).filter(([, t]) => t?.layer === 'gmlayer' && combatRules.tokenKind(t, characters) === 'npc' && Number.isFinite(t.left))

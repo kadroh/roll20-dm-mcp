@@ -1,10 +1,10 @@
 import {stepCost} from './story-terrain.mjs';
-import {terrain} from './map-builder.mjs';
+import {terrain, blocksSight} from './map-builder.mjs';
 import {meleePositionIssue} from './combat-board-policy.mjs';
 
 // Crossed grid boundaries block sight at walls, solid obstacles and closed corners.
 export function clearShot(rows, from, to) {
-  const clear=(x,y)=>rows[y]?.[x] && !['#','O'].includes(rows[y][x]);
+  const clear=(x,y)=>rows[y]?.[x] && !blocksSight(rows[y][x]);
   const dx=to.x-from.x,dy=to.y-from.y;
   let {x,y}=from,ix=0,iy=0;
   while(x!==to.x || y!==to.y){

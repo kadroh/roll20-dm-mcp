@@ -1,17 +1,89 @@
 // Offline map compiler. Coordinates are zero-based grid cells, never pixels.
+//
+// The tile table is the one place a tile's rules live; movement, cover, line of sight, lighting
+// walls, the map protocol the DM model reads and the agent's grid legend are all derived from it.
+//   walkable      a token may stand here
+//   movementCost  feet per square (default 5; 10 is difficult terrain)
+//   cover         AC bonus to a target behind it (2 half, 5 three-quarters)
+//   opaque        blocks light and sight: becomes a dynamic-lighting wall
+//   blocksShot    a solid object tall enough to block a ranged line (not a lighting wall)
+//   group         ground | structure | object, for the protocol text and the art
+//   hint          what the DM model is told it means
+// '.' is the open ground of the map's biome (grass, sand, snow, cave floor...): see map.style.
 export const terrain = {
-  '.': { name: 'grass', color: '#65734c', walkable: true },
-  ',': { name: 'road', color: '#ad9872', walkable: true },
-  'r': { name: 'rubble', color: '#918575', walkable: true, movementCost: 10 },
-  'h': { name: 'low barricade', color: '#966943', walkable: false, cover: 2 },
-  'H': { name: 'arrow slit', color: '#665b52', walkable: false, cover: 5 },
-  '~': { name: 'water', color: '#416e85', walkable: false },
-  '=': { name: 'bridge', color: '#a88759', walkable: true },
-  '#': { name: 'wall', color: '#424346', walkable: false },
-  'f': { name: 'floor', color: '#b5a185', walkable: true },
-  '+': { name: 'open doorway', color: '#d3b97e', walkable: true },
-  'O': { name: 'solid obstacle', color: '#705a43', walkable: false },
+  // Ground
+  '.': { name: 'open ground', group: 'ground', color: '#65734c', walkable: true, hint: "the biome's natural ground" },
+  ',': { name: 'road', group: 'ground', color: '#ad9872', walkable: true, hint: 'dirt path or road' },
+  'c': { name: 'cobblestones', group: 'ground', color: '#8a8a84', walkable: true, hint: 'paved street or courtyard' },
+  's': { name: 'sand', group: 'ground', color: '#cdb788', walkable: true, hint: 'sand or beach' },
+  'g': { name: 'undergrowth', group: 'ground', color: '#4e6a35', walkable: true, movementCost: 10, hint: 'tall grass, brambles (difficult)' },
+  'm': { name: 'mud', group: 'ground', color: '#5d4a33', walkable: true, movementCost: 10, hint: 'mud or bog (difficult)' },
+  'n': { name: 'snowdrift', group: 'ground', color: '#e4ecf2', walkable: true, movementCost: 10, hint: 'deep snow (difficult)' },
+  'i': { name: 'ice', group: 'ground', color: '#bcd8e6', walkable: true, hint: 'frozen ground or pond' },
+  'w': { name: 'shallow water', group: 'ground', color: '#6f9cae', walkable: true, movementCost: 10, hint: 'wadeable water (difficult)' },
+  'r': { name: 'rubble', group: 'ground', color: '#918575', walkable: true, movementCost: 10, hint: 'broken stone (difficult)' },
+  '~': { name: 'water', group: 'ground', color: '#416e85', walkable: false, hint: 'deep water (impassable)' },
+  'l': { name: 'lava', group: 'ground', color: '#c4501d', walkable: false, hint: 'lava (impassable)' },
+  'p': { name: 'chasm', group: 'ground', color: '#141414', walkable: false, hint: 'pit or chasm (impassable)' },
+  // Built
+  'f': { name: 'floor', group: 'structure', color: '#b5a185', walkable: true, hint: 'indoor floor (wood unless style.floor says otherwise)' },
+  'a': { name: 'stone floor', group: 'structure', color: '#9c9a92', walkable: true, hint: 'flagstone floor' },
+  'u': { name: 'rug', group: 'structure', color: '#8c3b33', walkable: true, hint: 'rug or carpet on a floor' },
+  'S': { name: 'stairs', group: 'structure', color: '#a3927a', walkable: true, hint: 'stairs or steps' },
+  '=': { name: 'bridge', group: 'structure', color: '#a88759', walkable: true, hint: 'bridge or boardwalk' },
+  '+': { name: 'open doorway', group: 'structure', color: '#d3b97e', walkable: true, hint: 'doorway in a wall' },
+  '#': { name: 'wall', group: 'structure', color: '#424346', walkable: false, opaque: true, hint: 'wall (blocks sight)' },
+  'P': { name: 'pillar', group: 'structure', color: '#6d6b66', walkable: false, opaque: true, hint: 'pillar or column (blocks sight)' },
+  'H': { name: 'arrow slit', group: 'structure', color: '#665b52', walkable: false, cover: 5, hint: 'wall with arrow slit (three-quarters cover)' },
+  'h': { name: 'low barricade', group: 'structure', color: '#966943', walkable: false, cover: 2, hint: 'low barricade or fence (half cover)' },
+  // Objects: block movement; tall ones block shots, low ones give half cover.
+  'O': { name: 'solid obstacle', group: 'object', color: '#705a43', walkable: false, blocksShot: true, hint: 'generic solid obstacle' },
+  'T': { name: 'tree', group: 'object', color: '#2f5a24', walkable: false, blocksShot: true, hint: 'tree' },
+  'b': { name: 'bush', group: 'object', color: '#4d7a33', walkable: true, movementCost: 10, cover: 2, hint: 'bush or hedge (difficult, half cover)' },
+  'R': { name: 'boulder', group: 'object', color: '#7d7b74', walkable: false, cover: 2, hint: 'boulder' },
+  't': { name: 'table', group: 'object', color: '#8a5a2b', walkable: false, cover: 2, hint: 'table (runs of t make one long table)' },
+  'B': { name: 'bed', group: 'object', color: '#a88f6a', walkable: false, cover: 2, hint: 'bed (two cells long)' },
+  'k': { name: 'barrel', group: 'object', color: '#7a4f28', walkable: false, cover: 2, hint: 'barrel' },
+  'x': { name: 'crate', group: 'object', color: '#a0703a', walkable: false, cover: 2, hint: 'crate or chest' },
+  'C': { name: 'counter', group: 'object', color: '#5f3d20', walkable: false, cover: 2, hint: 'bar or shop counter' },
+  'L': { name: 'shelf', group: 'object', color: '#4b3420', walkable: false, blocksShot: true, hint: 'bookcase, shelf or wardrobe (against a wall)' },
+  'F': { name: 'hearth', group: 'object', color: '#b0532a', walkable: false, cover: 2, hint: 'hearth, fire pit or forge (gives light)' },
+  'A': { name: 'altar', group: 'object', color: '#c9c3b4', walkable: false, cover: 2, hint: 'altar or shrine' },
+  'W': { name: 'well', group: 'object', color: '#6f7a80', walkable: false, cover: 2, hint: 'well or fountain' },
+  'Y': { name: 'statue', group: 'object', color: '#a8a49a', walkable: false, blocksShot: true, hint: 'statue' },
+  'K': { name: 'cart', group: 'object', color: '#7b5a35', walkable: false, cover: 2, hint: 'cart or wagon (two cells long)' },
+  'E': { name: 'tent', group: 'object', color: '#b9a57c', walkable: false, blocksShot: true, hint: 'tent' },
+  'V': { name: 'stall', group: 'object', color: '#a5462f', walkable: false, cover: 2, hint: 'market stall' },
+  'G': { name: 'gravestone', group: 'object', color: '#8b8d8f', walkable: false, cover: 2, hint: 'gravestone' },
 };
+export const TILES = Object.keys(terrain).join('');
+// What each tile used in these rows means at the table, e.g. { b: 'bush: difficult, half cover' }.
+export function tileLegend(rows) {
+  const used = new Set(rows.join(''));
+  return Object.fromEntries(Object.entries(terrain).filter(([tile]) => used.has(tile)).map(([tile, t]) => [tile, [t.name,
+    !t.walkable && 'blocks movement', t.movementCost > 5 && 'difficult', t.cover === 2 && 'half cover', t.cover === 5 && 'three-quarters cover',
+    t.opaque && 'blocks sight', t.blocksShot && 'blocks shots'].filter(Boolean).join(', ')]));
+}
+// Ranged lines stop at walls, pillars and tall objects.
+export const blocksSight = tile => Boolean(terrain[tile]?.opaque || terrain[tile]?.blocksShot);
+
+// Optional look of a map. Every field is optional; the renderer fills the rest from the biome.
+export const STYLE_OPTIONS = Object.freeze({
+  biome: ['temperate', 'forest', 'autumn', 'winter', 'desert', 'swamp', 'jungle', 'mountain', 'cave', 'dungeon', 'town', 'volcanic'],
+  walls: ['stone', 'brick', 'wood', 'cave', 'marble'],
+  floor: ['wood', 'darkwood', 'stone', 'tile', 'marble', 'dirt'],
+  wealth: ['poor', 'common', 'rich'],
+  time: ['day', 'dusk', 'night'],
+});
+export function validateStyle(style) {
+  if (style === undefined) return;
+  if (!style || typeof style !== 'object' || Array.isArray(style)) throw new Error('Map style must be an object');
+  for (const [field, value] of Object.entries(style)) {
+    if (field === 'seed') { if (typeof value !== 'string' || value.length > 100) throw new Error('Map style seed must be a short string'); continue; }
+    if (!STYLE_OPTIONS[field]) throw new Error(`Unknown map style field "${field}"`);
+    if (!STYLE_OPTIONS[field].includes(value)) throw new Error(`Map style ${field} must be one of: ${STYLE_OPTIONS[field].join(', ')}`);
+  }
+}
 const key = (x, y) => `${x},${y}`;
 const escape = value => String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&apos;' }[char]));
 
@@ -21,6 +93,7 @@ export function validateMap(map) {
   const width = map.rows[0]?.length;
   if (!Number.isInteger(width) || width < 5 || width > 60 || map.rows.some(row => typeof row !== 'string' || row.length !== width || [...row].some(tile => !terrain[tile]))) throw new Error('Invalid terrain or uneven rows (width must be 5–60)');
   if (map.feetPerCell !== 5) throw new Error('This prototype uses five-foot cells');
+  validateStyle(map.style);
   if (!Array.isArray(map.spawns) || !map.spawns.length || map.spawns.length > 30 || !Array.isArray(map.landmarks) || map.landmarks.length > 30) throw new Error('Invalid spawn or landmark list');
   const inside = point => Number.isInteger(point.x) && Number.isInteger(point.y) && point.x >= 0 && point.y >= 0 && point.x < width && point.y < map.rows.length;
   const walkable = point => inside(point) && terrain[map.rows[point.y][point.x]].walkable;
@@ -63,7 +136,7 @@ export function renderMap(map, { gm = false, cell = 70 } = {}) {
     parts.push(`<rect x="${left}" y="${top}" width="${cell}" height="${cell}" fill="${terrain[tile].color}" stroke="#24272a" stroke-opacity=".25"/>`);
     if (tile === '~') parts.push(`<path d="M${left + 10} ${top + cell / 2} q12 -8 24 0 t24 0" fill="none" stroke="#83a7b7" stroke-opacity=".5"/>`);
     if (tile === '#' || tile === '=') parts.push(`<path d="M${left} ${top + cell / 2}h${cell}" stroke="#272a2b" stroke-opacity=".4"/>`);
-    if (tile === 'O') parts.push(`<rect x="${left + 7}" y="${top + 7}" width="${cell - 14}" height="${cell - 14}" rx="5" fill="#806648" stroke="#42382a" stroke-width="3"/>`);
+    if (terrain[tile].group === 'object') parts.push(`<rect x="${left + 7}" y="${top + 7}" width="${cell - 14}" height="${cell - 14}" rx="5" fill="#806648" stroke="#42382a" stroke-width="3"/>`);
   }));
   if (gm) parts.push(...gmMarkers(map, cell));
   parts.push('</svg>');

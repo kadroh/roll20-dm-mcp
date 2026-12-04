@@ -1,9 +1,10 @@
 import {applyPacket,damageTypes} from './combat-defenses.mjs';
 import {attackAC} from './story-terrain.mjs';
+import {blocksSight} from './map-builder.mjs';
 
 function clearPath(rows,a,b){
   let x=a.x,y=a.y,ix=0,iy=0;
-  const dx=b.x-x,dy=b.y-y,open=(cx,cy)=>rows[cy]?.[cx]&&!['#','O'].includes(rows[cy][cx]);
+  const dx=b.x-x,dy=b.y-y,open=(cx,cy)=>rows[cy]?.[cx]&&!blocksSight(rows[cy][cx]);
   if(!open(x,y)||!open(b.x,b.y))return false;
   while(x!==b.x||y!==b.y){
     const cross=(1+2*ix)*Math.abs(dy)-(1+2*iy)*Math.abs(dx);

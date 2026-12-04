@@ -1,4 +1,4 @@
-import { validateMap, renderMap } from './map-builder.mjs';
+import { validateMap, renderMap, terrain } from './map-builder.mjs';
 export const fogSettings = Object.freeze({ dynamic_lighting_enabled: true, daylight_mode_enabled: false, explorer_mode: 'off', lightrestrictmove: true, lightupdatedrop: true });
 // How lighting walls sit on `#` tiles. A publication records the style it was built with, because
 // the live walls are later re-verified against compileWalls(map, style) before NPC moves and combat.
@@ -18,7 +18,8 @@ export const wallsFor = (map, publication) => compileWalls(map, publicationWallS
 export function compileWalls(map, style = WALL_STYLE) {
   if (!WALL_STYLES.includes(style)) throw new Error(`Unknown wall style "${style}"`);
   const { width, height } = validateMap(map), groups = new Map();
-  const solid = (x, y) => map.rows[y]?.[x] === '#';
+  // Opaque tiles (walls, pillars) become lighting walls.
+  const solid = (x, y) => Boolean(terrain[map.rows[y]?.[x]]?.opaque);
   // Units are half-cells (35 px), so tile centres and tile edges share one integer grid.
   const edge = (axis, fixed, start, end) => {
     const key = `${axis}:${fixed}`;
