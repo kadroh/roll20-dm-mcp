@@ -163,7 +163,7 @@ Only needed to upload map art. The cookies last 8 hours here, and page scripts c
 3. In the project folder:
 
 ```powershell
-Get-Clipboard | npm run furnish:token -- --upload
+Get-Clipboard | npm run furnish:upload
 ```
 
 On macOS use `pbpaste |`. Without this file, art upload fails cleanly and nothing else is affected, and you can upload map art through Roll20's own UI.

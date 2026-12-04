@@ -8,6 +8,7 @@
     "build": "tsc",
     "build:mod": "node scripts/build-mod.mjs",
     "furnish:token": "tsx scripts/furnish-rt-token.ts",
+    "furnish:upload": "tsx scripts/furnish-rt-token.ts --upload",
     "prepare": "tsc",
     "dev": "tsx watch src/index-combat.ts",
     "serve": "tsx src/index-http.ts",

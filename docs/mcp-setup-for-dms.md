@@ -204,7 +204,7 @@ folder private.
 
 > **Uploading your own battlemap art** needs a second file, which lasts 8 hours. With the editor open, open developer tools
 > (**F12**; macOS **Cmd+Option+I**), open **Network**, reload, right-click the top request (named like `editor/`) → **Copy** → **Copy as cURL**, then run
-> `Get-Clipboard | npm run furnish:token -- --upload` (macOS: `pbpaste | npm run furnish:token -- --upload`). Without
+> `Get-Clipboard | npm run furnish:upload` (macOS: `pbpaste | npm run furnish:upload`). Without
 > it, art upload fails with a clear message and everything else keeps working.
 
 > Running the DM Whisper gem? It does all of this with its **Connect Roll20** button. Point it and this server at the

@@ -144,7 +144,7 @@ export class Roll20UploadCredentialError extends Error {
     super(
       `Roll20 art upload unavailable (${reason}). Uploads are browserless here — this server ` +
       `runs Roll20's own upload flow itself but never harvests the credential. Refresh it with ` +
-      `\`npm run furnish:token -- --upload\` (docs/setup-guide.md §5), from the gem, or point ROLL20_DATA_DIR at a data dir holding a current ` +
+      `\`npm run furnish:upload\` (docs/setup-guide.md §5), from the gem, or point ROLL20_DATA_DIR at a data dir holding a current ` +
       `roll20-upload-cache.json ({cookies, userAgent, harvestedAt}, ${UPLOAD_CACHE_TTL_MS / 3_600_000}h TTL).`
     );
     this.name = "Roll20UploadCredentialError";

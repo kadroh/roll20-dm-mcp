@@ -90,7 +90,7 @@ There is also a stdio combat server entry (`src/index-combat.ts`, `npm start` �
   it is missing. A custom token does not displace a working refresh token, only one refused since
   (`refusedAt`, stamped by `connect()`), or the gem's recovery could never heal a dead one. Art upload is a
   plain multipart POST — browserless, credential furnished. A human furnishes both with
-  `npm run furnish:token` (`--upload` for the cookies, `src/bridge/upload-credential.ts`), or the gem
+  `npm run furnish:token` (`npm run furnish:upload` for the cookies, `src/bridge/upload-credential.ts`), or the gem
   harvests them in its own logged-in session. The legacy browser→chat relay is DELETED (#122/#179) —
   RT is the only transport, and an RT failure is a loud hard stop, never a quiet fallback. Harvest
   is first-party session capture in the gem's own Electron browser (intercepting Roll20's

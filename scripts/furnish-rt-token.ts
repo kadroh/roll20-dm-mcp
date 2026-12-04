@@ -16,7 +16,7 @@
 //
 //   npm run furnish:token                  the whole job: gives you a Console line for the editor,
 //                                          then waits for what it produces. Stores a refresh token.
-//   Get-Clipboard | npm run furnish:token -- --upload      art-upload cookies from a Copy as cURL
+//   Get-Clipboard | npm run furnish:upload      art-upload cookies from a Copy as cURL
 //   Get-Clipboard | npm run furnish:token -- --campaign 22125197 --db roll20-99913
 //   npx tsx scripts/furnish-rt-token.ts --db https://roll20-99913.firebaseio.com   (prompts; active campaign)
 //
@@ -205,7 +205,7 @@ async function furnishRefreshToken(): Promise<void> {
 // A copied request has line breaks, so this reads a pipe rather than the single-line prompt.
 async function furnishUploadCookies(): Promise<void> {
   if (process.stdin.isTTY) {
-    fail("copy a request first, then pipe it in: Get-Clipboard | npm run furnish:token -- --upload (macOS: pbpaste |). See docs/setup-guide.md §5.");
+    fail("copy a request first, then pipe it in: Get-Clipboard | npm run furnish:upload (macOS: pbpaste |). See docs/setup-guide.md §5.");
   }
   let credential;
   try { credential = parseCurlCredential(await readPaste()); }
